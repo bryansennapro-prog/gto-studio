@@ -102,6 +102,16 @@
   .cards { display: flex; gap: 4px; }
   .card { width: 32px; height: 42px; border-radius: 6px; display: grid; place-items: center; font-weight: 700; color: #fff; font-size: 15px; }
   .card.big { width: 46px; height: 62px; font-size: 21px; }
+  .sim-layout { display: grid; grid-template-columns: minmax(280px, 440px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .sim-layout { grid-template-columns: minmax(0, 1fr); } }
+  .sim-grid { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 3px; }
+  .sim-card { padding: 0; border: none; background: none; cursor: pointer; }
+  .sim-card .card { width: 100%; height: auto; aspect-ratio: 3 / 4; font-size: 11px; }
+  .sim-card:disabled { cursor: default; }
+  .sim-card.used .card { opacity: .18; }
+  .sim-card:not(:disabled):hover .card { outline: 2px solid var(--primary); outline-offset: 1px; }
+  .act-card.best { border-color: var(--ink); }
+  .sim-advice { margin: 10px 0 8px; }
   .s-c { background: #2f8a4f; } .s-d { background: #2a64c4; } .s-h { background: #c43a3a; } .s-s { background: #3b4150; }
   .pill { color: var(--muted); }
   .pill b { color: var(--ink); }
@@ -946,6 +956,7 @@ function route() {
     else if (sub === 'construtor') builderView();
     else if (sub === 'historico') historyView();
     else if (sub === 'rever') replayView();
+    else if (sub === 'montar') simView();
     else trainHub();
   }
   if (page === 'biblioteca') {
@@ -2440,6 +2451,10 @@ document.addEventListener('keydown', (e) => {
       if ((e.key === 'Backspace' || e.key === 'ArrowLeft') && preHist.length) { e.preventDefault(); return preBack(preHist.length - 1); }
     }
   }
+  if (curPage === 'treinar' && sub === 'montar' && sim && d != null && !simBusy) {
+    if (sim.stage === 'pre' && preSol && sim.hole.length === 2) { const n = preNode(sim.preHist); if (n?.player === sim.seat && d < n.actions.length) return simPreAct(d); }
+    if (sim.stage === 'post' && sim.node?.player === sim.heroP && d < sim.node.actions.length) return simPostAct(d);
+  }
   if (curPage === 'treinar' && sub === 'jogar') {
     if (d != null && prefs.mode !== 'freq' && trainer && !trainer.over && d < trainer.node.actions.length) return heroAct(d);
     // Enter/Espaço num botão focado já clicam nele; só trata quando o foco está fora.
@@ -2878,6 +2893,222 @@ async function preTrainView() {
   el.innerHTML = html;
 }
 
+// ---------- Treinar: montar mão ----------
+// Estudo em prática simulada: você escolhe as cartas no painel e o que cada jogador fez; em cada decisão sua aparece o
+// que a solução faz com a sua mão. Pré-flop: solução da aba Pré-flop (cash 100bb). Pós-flop: o spot da Biblioteca com
+// as mesmas cadeiras e o mesmo tipo de pote, no flop escolhido (ou resolvido no aparelho, se ainda não existir).
+let sim = null, simUndo = [], simBusy = '';
+function simNew(format) {
+  sim = { format, stage: format === 'cash' ? 'seat' : 'preset', seat: null, preHist: [], hole: [], board: [], preset: null, heroP: 'OOP',
+    history: [], map: null, combo: null, log: [], msg: '' };
+  simUndo = [];
+  simView();
+}
+const simSave = () => { simUndo.push(JSON.stringify(sim)); if (simUndo.length > 60) simUndo.shift(); };
+async function simBack() {
+  if (!simUndo.length) return;
+  sim = JSON.parse(simUndo.pop());
+  if (sim.stage === 'post' || sim.stage === 'card') await simStep(); else simView();
+}
+const simHandClass = (hole) => {
+  const [c1, c2] = hole.map(parseCard), hi = Math.max(c1 >> 2, c2 >> 2), lo = Math.min(c1 >> 2, c2 >> 2), row = 12 - hi, col = 12 - lo;
+  return hi === lo ? row * 13 + row : (c1 & 3) === (c2 & 3) ? row * 13 + col : col * 13 + row;
+};
+// O que falta escolher no painel de cartas.
+function simWant() {
+  const s = sim;
+  if (!s) return null;
+  const n = s.stage === 'pre' && preSol ? preNode(s.preHist) : null;
+  if (s.hole.length < 2 && ((s.stage === 'pre' && n?.player === s.seat) || s.stage === 'preset')) return { n: 2 - s.hole.length, label: 'as suas 2 cartas' };
+  if (s.stage === 'flop') return { n: 3 - s.board.length, label: 'o flop' };
+  if (s.stage === 'card') return { n: 1, label: s.board.length === 3 ? 'o turn' : 'o river' };
+  return null;
+}
+async function simPick(c) {
+  const w = simWant();
+  if (!w || sim.hole.includes(c) || sim.board.includes(c)) return;
+  simSave();
+  if (sim.stage === 'flop' || sim.stage === 'card') sim.board.push(c); else sim.hole.push(c);
+  if (sim.stage === 'flop' && sim.board.length === 3) { sim.log.push({ street: 'Flop', who: 'Board', action: sim.board.map(x => x[0] + SUIT[x[1]]).join(' ') }); return simLoadFlop(); }
+  if (sim.stage === 'card') {
+    const n = sim.node, want = c[0] + sim.map[c[1]], card = n.cards.find(x => x.card === want);
+    if (!card?.possible) { sim.board.pop(); sim.msg = 'Essa carta não é possível aqui.'; return simView(); }
+    sim.history.push(card.id);
+    sim.log.push({ street: sim.board.length === 4 ? 'Turn' : 'River', who: 'Carta', action: c[0] + SUIT[c[1]] });
+    return simStep();
+  }
+  simView();
+}
+
+// Pré-flop (cash): cada jogador age na ordem; quem decide é você (com a recomendação) ou quem você escolher.
+function simPreAct(i) {
+  const n = preNode(sim.preHist);
+  simSave();
+  if (n.player === sim.seat) {
+    const k = simHandClass(sim.hole), s = n.strat[k].map(x => x / 1000);
+    sim.log.push({ street: 'Pré-flop', who: 'Você', action: preLabel(n.actions[i], sim.preHist), gto: s, evs: n.ev[k], actions: n.actions.map(a => preLabel(a, sim.preHist)), chosen: i });
+  } else sim.log.push({ street: 'Pré-flop', who: n.player, action: preLabel(n.actions[i], sim.preHist) });
+  sim.preHist = [...sim.preHist, n.player + ':' + n.actions[i]];
+  simAfterPre();
+}
+function simFoldToMe() {
+  simSave();
+  let n;
+  const folded = [];
+  while ((n = preNode(sim.preHist)) && n.player !== sim.seat && n.actions.includes('F') && !preRaises(sim.preHist).length) {
+    folded.push(n.player);
+    sim.preHist = [...sim.preHist, n.player + ':F'];
+  }
+  if (folded.length) sim.log.push({ street: 'Pré-flop', who: folded.join(', '), action: 'Fold' });
+  simAfterPre();
+}
+function simAfterPre() {
+  const s = sim, n = preNode(s.preHist);
+  if (n) return simView();
+  const parent = preNode(s.preHist.slice(0, -1)), a = s.preHist.at(-1).split(':')[1], end = parent?.ends[parent.actions.indexOf(a)];
+  if (!end) { s.stage = 'done'; s.msg = 'Essa linha é rara e não está guardada na solução pré-flop.'; return simView(); }
+  if (end.win) { s.stage = 'done'; s.msg = end.win === s.seat ? 'Todos desistiram: você leva o pote.' : 'A mão terminou no pré-flop: o ' + end.win + ' leva o pote.'; return simView(); }
+  if (end.oop !== s.seat && end.ip !== s.seat) { s.stage = 'done'; s.msg = 'Você saiu da mão no pré-flop.'; return simView(); }
+  if (end.ctx === 'allin') { s.stage = 'done'; s.msg = 'All-in no pré-flop: o resto da mão é só equity, sem decisões.'; return simView(); }
+  const raises = preRaises(s.preHist).length;
+  const name = Object.keys(TABLES).find(p => TABLES[p].depth === 100 && TABLES[p].oopSeat === end.oop && TABLES[p].ipSeat === end.ip &&
+    TABLES[p].pre.filter(x => x[1].startsWith('Raise')).length === raises);
+  if (!name) { s.stage = 'done'; s.msg = end.oop + ' contra ' + end.ip + ' (' + { srp: 'pote simples', '3bet': 'pote 3-bet', '4bet': 'pote 4-bet' }[end.ctx] + ') ainda não tem situação pós-flop na Biblioteca.'; return simView(); }
+  Object.assign(s, { preset: name, heroP: end.oop === s.seat ? 'OOP' : 'IP', stage: 'flop' });
+  simView();
+}
+
+// Pós-flop: abre o spot do flop escolhido (ou resolve no aparelho) e segue a árvore.
+async function simLoadFlop(solve = false) {
+  const s = sim, board = s.board.join('');
+  await ensureLibrary();
+  let hit = libraryIndex.find(x => x.preset === s.preset && flopKey(x.board) === flopKey(board));
+  try {
+    if (!hit && !solve) { s.msg = 'missing'; return simView(); }
+    simBusy = hit ? 'Abrindo o spot…' : 'Resolvendo o flop no aparelho…';
+    simView();
+    if (hit) await loadSpot(hit);
+    else hit = await solveOnDevice(s.preset, board, (l) => { simBusy = 'Resolvendo o flop no aparelho… ' + pct(Math.min(1, l.iteration / l.max_iterations)); const e = $('#simBusy'); if (e) e.textContent = simBusy; });
+  } catch (e) { simBusy = ''; s.msg = e.message; return simView(); }
+  simBusy = '';
+  s.map = suitPerm(board, hit.board);
+  const tr = (c) => c[0] + s.map[c[1]];
+  s.combo = s.hole.map(tr).map(parseCard).sort((a, b) => b - a).map(cardName).join('');
+  Object.assign(s, { history: [], stage: 'post', msg: '' });
+  await simStep();
+}
+async function simStep() {
+  const s = sim;
+  let n;
+  try { n = await api('/api/node', { history: s.history }); } catch (e) { s.msg = e.message; return simView(); }
+  s.node = n;
+  s.stage = n.type === 'terminal' ? 'done' : n.type === 'chance' ? 'card' : 'post';
+  if (n.type === 'terminal') s.msg = s.log.at(-1)?.action === 'Fold' ? (s.log.at(-1).who === 'Você' ? 'Você desistiu.' : 'O vilão desistiu: você leva o pote.') : 'Fim da mão: showdown com ' + num(n.pot) + ' bb no pote.';
+  simView();
+}
+function simPostAct(i) {
+  const s = sim, n = s.node, mine = n.player === s.heroP;
+  simSave();
+  const k = mine ? findCombo(n, s.combo) : null;
+  s.log.push({ street: streetOf(n), who: mine ? 'Você' : s.seatOf[n.player], action: actionLabel(n.actions[i]),
+    ...(k ? { gto: k.freqs, evs: k.evs, actions: n.actions.map(actionLabel), chosen: i } : {}) });
+  s.history.push(i);
+  simStep();
+}
+
+// Recomendação para a sua mão: frequência e EV de cada ação; a mais usada aparece como "melhor".
+function simAdvice(actions, freqs, evs, colors, onclick) {
+  const best = freqs.indexOf(Math.max(...freqs));
+  const mixed = freqs.filter(f => f >= 0.05).length > 1;
+  return '<div class="sim-advice"><b>' + (mixed ? 'A solução mistura: ' + actions.map((a, i) => freqs[i] >= 0.05 ? a + ' ' + pct(freqs[i]) : '').filter(Boolean).join(' · ')
+      : 'Melhor: ' + actions[best]) + '</b></div>' +
+    '<div class="act-cards">' + actions.map((a, i) => '<button class="act-card' + (i === best ? ' best' : '') + '" style="--c:' + colors[i] + '" onclick="' + onclick + '(' + i + ')">' +
+      (i < 9 ? '<kbd>' + (i + 1) + '</kbd>' : '') + '<b>' + a + '</b><strong>' + pct(freqs[i]) + '</strong><small>EV ' + num(evs[i]) + ' bb</small></button>').join('') + '</div>' +
+    '<p class="hint">Clique na ação que você escolhe (pode ser outra). EV em bb.</p>';
+}
+function simDeck() {
+  const used = new Set([...sim.hole, ...sim.board]), want = simWant();
+  return '<div class="panel sim-deck"><h4>' + (want ? 'Escolha ' + want.label : 'Cartas') + '</h4><div class="sim-grid">' +
+    [...'shdc'].map(su => [...'AKQJT98765432'].map(r => {
+      const c = r + su;
+      return '<button class="sim-card' + (used.has(c) ? ' used' : '') + '" ' + (used.has(c) || !want ? 'disabled' : '') + ' onclick="simPick(\'' + c + '\')" aria-label="' + c + '">' + cardEl(c) + '</button>';
+    }).join('')).join('') + '</div></div>';
+}
+
+async function simView() {
+  const el = $('#trainer');
+  if (!sim) {
+    el.innerHTML = crumb('Montar mão') + '<div class="panel"><h3 style="margin-top:0">Montar uma mão para estudar</h3>' +
+      '<p>Você escolhe as suas cartas, o flop, o turn e o river num painel e diz o que cada jogador fez. Em cada decisão sua, o sistema mostra o que a solução faz com a sua mão e o EV de cada opção.</p>' +
+      '<div class="row-inline"><button class="btn-primary" onclick="simNew(\'cash\')">Cash 6-max 100bb</button><button onclick="simNew(\'mtt\')">Torneio (escolher a situação)</button></div>' +
+      '<p class="hint">É estudo em prática simulada. Usar qualquer ferramenta durante uma partida é proibido nos sites e nos torneios ao vivo.</p></div>';
+    return;
+  }
+  const s = sim;
+  if (s.format === 'cash' && !preSol && s.stage === 'seat') { try { await preLoad(); } catch {} }
+  let main = '';
+  if (s.stage === 'seat') {
+    main = preSol ? '<h4>Qual é a sua posição?</h4><div class="seg">' + SEATS.map(p => '<button onclick="simSave();sim.seat=\'' + p + '\';sim.stage=\'pre\';simView()">' + p + '</button>').join('') + '</div>'
+      : '<p>A solução pré-flop ainda está sendo calculada na nuvem. Dá para começar direto no flop, escolhendo a situação.</p><button class="btn-primary" onclick="simSave();sim.stage=\'preset\';simView()">Escolher a situação</button>';
+  } else if (s.stage === 'pre') {
+    const n = preNode(s.preHist), colors = preColors(n.actions), names = n.actions.map(a => preLabel(a, s.preHist));
+    main = preLine(s.preHist, n, { hero: s.seat, click: false });
+    if (n.player === s.seat) {
+      if (s.hole.length < 2) main += '<p>Sua vez no <b>' + s.seat + '</b>. Escolha as suas 2 cartas no painel.</p>';
+      else {
+        const k = simHandClass(s.hole);
+        main += '<p>Sua vez no <b>' + s.seat + '</b> com ' + '<span class="cards mini">' + comboCards(s.hole.join(''), false) + '</span>' + '</p>' +
+          (n.reach[k] < 5 ? '<p class="hint">Pela solução, essa mão quase nunca chega a esta decisão; a recomendação abaixo vale para o caso de chegar.</p>' : '') +
+          simAdvice(names, n.strat[k].map(x => x / 1000), n.ev[k], colors, 'simPreAct');
+      }
+    } else {
+      const sm = preSummary(n);
+      main += '<p>O que o <b>' + n.player + '</b> fez?</p><div class="actions">' + n.actions.map((a, i) => '<button style="--c:' + colors[i] + '" onclick="simPreAct(' + i + ')">' + names[i] + ' <small>(' + pct(sm.freqs[i]) + ')</small></button>').join('') + '</div>' +
+        (!preRaises(s.preHist).length ? '<button class="mini-btn" onclick="simFoldToMe()">Todos foldam até você</button>' : '') +
+        '<p class="hint">Entre parênteses, quanto a solução faz cada ação com o range do ' + n.player + '.</p>';
+    }
+  } else if (s.stage === 'preset') {
+    await ensureLibrary().catch(() => {});
+    const presets = [...new Set((libraryIndex || []).map(x => x.preset))].filter(p => PRESETS.find(x => x.name === p)?.group === (s.format === 'cash' ? CASH : MTT));
+    if (!s.preset || !presets.includes(s.preset)) s.preset = presets[0];
+    const t = TABLES[s.preset];
+    main = '<label style="margin-top:0">Situação</label><select onchange="sim.preset=this.value;simView()">' + presets.map(p => '<option ' + (p === s.preset ? 'selected' : '') + '>' + p + '</option>').join('') + '</select>' +
+      '<label>Você é</label><div class="seg">' + ['OOP', 'IP'].map(p => '<button class="' + (s.heroP === p ? 'on' : '') + '" onclick="sim.heroP=\'' + p + '\';simView()">' + (t ? (p === 'OOP' ? t.oopSeat : t.ipSeat) + ' · ' : '') + (p === 'OOP' ? 'fora de posição' : 'em posição') + '</button>').join('') + '</div>' +
+      (s.hole.length < 2 ? '<p>Escolha as suas 2 cartas no painel.</p>' : '<p>Suas cartas: ' + '<span class="cards mini">' + comboCards(s.hole.join(''), false) + '</span>' + '</p><button class="btn-primary" onclick="simSave();sim.stage=\'flop\';simView()">Ir para o flop</button>');
+  } else if (s.stage === 'flop') {
+    main = '<p><b>' + s.preset + '</b> · você ' + (s.heroP === 'OOP' ? 'fora de posição' : 'em posição') + ' com ' + '<span class="cards mini">' + comboCards(s.hole.join(''), false) + '</span>' + '</p>';
+    if (s.msg === 'missing') main += '<p>Esse flop ainda não está na Biblioteca para esta situação.</p><div class="row-inline"><button class="btn-primary" onclick="simLoadFlop(true)">Resolver no aparelho</button>' +
+      '<button onclick="simSave();sim.board=[];sim.msg=\'\';simView()">Escolher outro flop</button></div><p class="hint">Leva de alguns segundos a alguns minutos (mais em cash 100bb e no celular). Fica guardado neste aparelho.</p>';
+    else main += '<p>Escolha as 3 cartas do flop no painel.</p>';
+  } else {
+    const n = s.node, t = TABLES[s.preset];
+    s.seatOf = { OOP: t?.oopSeat || 'OOP', IP: t?.ipSeat || 'IP' };
+    main = '<div class="rv-table"><div><small>Board</small><div class="cards">' + s.board.map(c => cardEl(c, true)).join('') + '</div></div>' +
+      '<div><small>Suas cartas</small><div class="cards">' + s.hole.map(c => cardEl(c, true)).join('') + '</div></div>' +
+      (n ? '<div><small>Pote</small><b>' + num(n.pot) + ' bb</b></div>' : '') + '</div>';
+    if (s.stage === 'card') main += '<p>Escolha ' + (s.board.length === 3 ? 'o turn' : 'o river') + ' no painel.</p>';
+    else if (s.stage === 'post') {
+      const colors = actionColors(n.actions), names = n.actions.map(actionLabel);
+      if (n.player === s.heroP) {
+        const k = findCombo(n, s.combo);
+        main += '<p><b>' + streetOf(n) + '</b> · sua vez (' + s.seatOf[s.heroP] + ')</p>' + (k ? simAdvice(names, k.freqs, k.evs, colors, 'simPostAct')
+          : '<p class="hint">Pela solução, a sua mão já não estaria nesta linha; sem recomendação aqui.</p><div class="actions">' + names.map((a, i) => '<button style="--c:' + colors[i] + '" onclick="simPostAct(' + i + ')">' + a + '</button>').join('') + '</div>');
+      } else {
+        main += '<p><b>' + streetOf(n) + '</b> · o que o ' + s.seatOf[n.player] + ' fez?</p><div class="actions">' + names.map((a, i) => '<button style="--c:' + colors[i] + '" onclick="simPostAct(' + i + ')">' + a + ' <small>(' + pct(n.summary[i]) + ')</small></button>').join('') + '</div>' +
+          '<p class="hint">Entre parênteses, quanto a solução faz cada ação com o range do ' + s.seatOf[n.player] + '.</p>';
+      }
+    }
+  }
+  if (s.stage === 'done') main += '<p class="pill">' + s.msg + '</p>';
+  else if (s.msg && s.msg !== 'missing') main += '<p class="error">' + s.msg + '</p>';
+  if (simBusy) main += '<p class="hint" id="simBusy">' + simBusy + '</p>';
+  const log = s.log.length ? '<ol class="rv-list">' + s.log.map(x => '<li class="rv-item"><b>' + x.street + ' · ' + x.who + ': ' + x.action + '</b>' +
+    (x.gto ? '<small>Solução: ' + x.actions.map((a, i) => (i === x.chosen ? '<b>' : '') + a + ' ' + pct(x.gto[i]) + (i === x.chosen ? '</b>' : '')).join(' · ') + '</small>' : '') + '</li>').join('') + '</ol>' : '<p class="hint">As ações aparecem aqui.</p>';
+  el.innerHTML = crumb('Montar mão') + '<div class="sim-layout">' + simDeck() + '<div><div class="panel">' + main +
+    '<div class="start" style="justify-content:flex-start"><button onclick="sim=null;simView()">Nova mão</button>' + (simUndo.length ? '<button onclick="simBack()">Voltar um passo</button>' : '') + '</div></div>' +
+    '<div class="panel"><h4 style="margin-top:0">Mão até aqui</h4>' + log + '</div></div></div>';
+}
+
 // ---------- sincronização entre aparelhos ----------
 // Um código aleatório liga os aparelhos, sem login. O Supabase guarda os dados pelo hash do código
 // (deploy/supabase/sync.sql). Histórico e resultados se juntam; os drills ficam com a versão mais nova.
@@ -3036,6 +3267,7 @@ const histItem = (x) => '<li title="' + new Date(x.t).toLocaleString('pt-BR') + 
 
 const ICON_LINKS = {
   jogar: ['#/treinar/jogar', '◎', 'Jogar mãos', 'Mãos contra o GTO, com nota em cada decisão'],
+  montar: ['#/treinar/montar', '✎', 'Montar mão', 'Escolha as cartas e veja o melhor em cada street'],
   construtor: ['#/treinar/construtor', '▧', 'Construtor de ranges', 'Pinte o range e compare com o GTO'],
   drills: ['#/treinar/drills', '☰', 'Drills', 'Séries de mãos prontas e as suas'],
   preflop: ['#/preflop/treinar', '♣', 'Pré-flop', 'Abrir, 3-bet e 4-bet em cash 100bb'],
@@ -3047,7 +3279,7 @@ const iconLink = ([href, ico, title, desc]) => '<a href="' + href + '"><i class=
 
 function trainHub() {
   $('#trainer').innerHTML = '<h2>Treinar</h2><p class="sub">Jogue contra a estratégia GTO, monte ranges e acompanhe a sua evolução.</p>' +
-    '<div class="hub">' + ['jogar', 'preflop', 'construtor', 'drills', 'pushfold', 'historico', 'calculadoras'].map(k => iconLink(ICON_LINKS[k])).join('') + '</div>' +
+    '<div class="hub">' + ['jogar', 'montar', 'preflop', 'construtor', 'drills', 'pushfold', 'historico', 'calculadoras'].map(k => iconLink(ICON_LINKS[k])).join('') + '</div>' +
     '<div class="panel"><div class="card-head"><h3>Estatísticas dos treinos</h3><a href="#/treinar/historico" title="Ver histórico">›</a></div>' + statsBlock(summarize(handLog)) + '</div>';
 }
 
