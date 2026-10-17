@@ -4,7 +4,8 @@
 // Modelo (simplificado; não é um solver completo de pré-flop + pós-flop):
 // - Ações: fold, open (2,5bb; SB 3bb), 3-bet, 4-bet, all-in. Sem limp.
 // - Em cada nível de aposta só um jogador pode pagar; quem vem depois de um call só desiste ou aumenta.
-//   Assim todo pote chega ao flop com dois jogadores.
+//   Assim todo pote chega ao flop com dois jogadores. Contra open, só BTN e blinds pagam a frio; contra 3-bet,
+//   só quem já entrou na mão.
 // - No flop, cada mão leva a sua equity (tabela 169 × 169, com remoção de cartas entre os dois)
 //   ajustada pela "realização de equity": quem está fora de posição realiza menos, mãos suited e
 //   conectadas realizam mais, e o efeito diminui em potes com 3-bet e 4-bet (stack menor em relação ao pote).
@@ -54,11 +55,12 @@ function build(st) {
     node.actions.push('F');
     node.children.push(build({ ...st, folded, pending: rest }));
   }
-  // call (só um pagador por nível; sem limp)
-  if (st.level > 0 && st.matched < 2) {
+  // call: só um pagador por nível e sem limp. Contra open, pagam a frio só BTN, SB e BB (UTG/HJ/CO dão 3-bet ou fold,
+  // como nas soluções de 6-max); contra 3-bet ou mais, só quem já entrou na mão.
+  if (st.level > 0 && st.matched < 2 && (st.entered[p] || (st.level === 1 && p >= 3))) {
     const inv = st.inv.slice(); inv[p] = st.bet;
     node.actions.push('C');
-    node.children.push(build({ ...st, inv, pending: rest, matched: st.matched + 1, callers: st.callers + 1 }));
+    node.children.push(build({ ...st, inv, pending: rest, matched: st.matched + 1, callers: st.callers + 1, entered: { ...st.entered, [p]: true } }));
   }
   // raise
   if (st.bet < STACK) {
@@ -68,19 +70,20 @@ function build(st) {
     const pending = [];
     for (let k = 1; k < H; k++) { const q = (p + k) % H; if (!st.folded[q]) pending.push(q); }
     node.actions.push(to >= STACK ? 'A' : 'R' + to);
-    node.children.push(build({ inv, folded: st.folded, pending, bet: to, level: st.level + 1, raiser: p, matched: 1, callers: 0 }));
+    node.children.push(build({ inv, folded: st.folded, pending, bet: to, level: st.level + 1, raiser: p, matched: 1, callers: 0, entered: { ...st.entered, [p]: true } }));
   }
   return node;
 }
 
 // ---------- realização de equity
-// Parâmetros calibrados para ficar perto de soluções conhecidas de 6-max 100bb (RFI por posição, defesa do BB).
+// Parâmetros calibrados contra soluções conhecidas de 6-max 100bb: RFI por posição (sai um pouco mais apertado
+// em UTG/HJ/CO), defesa do BB contra BTN e SB e defesa contra 3-bet.
 // PF_MODEL (JSON) sobrescreve para testes de calibração.
 const MODEL = {
-  base: { srp: [0.78, 1.06, 1.0], '3bet': [0.90, 1.03, 0.55], '4bet': [0.97, 1.0, 0.2] }, // [OOP, IP, peso do ajuste por mão]
+  base: { srp: [0.82, 1.04, 1.0], '3bet': [0.80, 1.08, 0.55], '4bet': [0.97, 1.0, 0.2] }, // [OOP, IP, peso do ajuste por mão]
   suited: [0.10, 0.12], offsuit: [-0.06, -0.03], lowOff: [-0.08, -0.04], pair: [0, 0],   // [OOP, IP]
   gap: [0.08, 0.05, 0.025, -0.02],   // conectores, 1 gap, 2 gaps, resto
-  slope: 0.2,                        // mãos com mais equity realizam mais
+  slope: { srp: 0.2, '3bet': 1.5, '4bet': 1.5 },   // mãos com mais equity realizam mais (e as dominadas, menos)
   ...JSON.parse(process.env.PF_MODEL || '{}'),
 };
 function playability(k, role) {
@@ -94,7 +97,7 @@ function playability(k, role) {
 const PLAY = [0, 1].map(role => Array.from({ length: N }, (_, k) => playability(k, role)));
 function realization(k, eq, role, ctx) {
   const [oop, ip, f] = MODEL.base[ctx], r = role === 'oop' ? 0 : 1;
-  return [oop, ip][r] + f * (PLAY[r][k] + MODEL.slope * (eq - 0.5));
+  return [oop, ip][r] + f * (PLAY[r][k] + MODEL.slope[ctx] * (eq - 0.5));
 }
 
 // ---------- CFR
@@ -134,7 +137,7 @@ function solve(eqBuf, iterations, log = () => {}) {
     }
   }
 
-  const root = build({ inv: [0, 0, 0, 0, 0.5, 1], folded: Array(H).fill(false), pending: [0, 1, 2, 3, 4, 5], bet: 1, level: 0, raiser: 5, matched: 0, callers: 0 });
+  const root = build({ inv: [0, 0, 0, 0, 0.5, 1], folded: Array(H).fill(false), pending: [0, 1, 2, 3, 4, 5], bet: 1, level: 0, raiser: 5, matched: 0, callers: 0, entered: {} });
   const nodes = [];
   (function walk(n) { if (n.term) return; nodes.push(n); n.children.forEach(walk); })(root);
   for (const n of nodes) {
