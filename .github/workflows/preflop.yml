@@ -35,8 +35,8 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: pushfold
-          key: pushfold-${{ hashFiles('deploy/pushfold/equity.mjs') }}
-      - run: test -f pushfold/equity.bin || node deploy/pushfold/equity.mjs pushfold/equity.bin 20000
+          key: pushfold-${{ hashFiles('src/bin/equity_table.rs') }}
+      - run: test -f pushfold/equity.bin || cargo run --release --bin equity_table -- pushfold/equity.bin
       - uses: actions/cache/restore@v4
         with:
           path: preflop-estado
@@ -91,7 +91,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: pushfold
-          key: pushfold-${{ hashFiles('deploy/pushfold/equity.mjs') }}
+          key: pushfold-${{ hashFiles('src/bin/equity_table.rs') }}
       - uses: actions/cache/restore@v4
         with:
           path: preflop-estado

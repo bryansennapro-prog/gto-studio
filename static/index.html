@@ -1726,50 +1726,97 @@ function parseRange(text) {
   return [...out.values()].filter(x => x.w > 0);
 }
 
-// Equity de A contra B no board. Enumera tudo quando é pouco; senão Monte Carlo por tempo.
-function rangeEquity(A, B, board, budgetMs = 800) {
+// Equity de A contra B, sempre exata.
+// - Com board (3 a 5 cartas): para cada turn/river possível, avalia cada combo uma vez e conta, pelos pesos ordenados,
+//   quanto do outro range ele vence ou empata, descontando os combos que dividem carta com ele.
+// - Sem board: enumera os 1,7 milhão de boards para cada padrão de naipes dos pares de combos (pares iguais a menos de
+//   uma troca de naipes contam juntos); com muitos padrões, usa a tabela exata 169 × 169 (pushfold-equity.bin).
+async function rangeEquity(A, B, board) {
   const dead = new Set(board);
   const ok = (x) => !x.cards.some(c => dead.has(c));
   A = A.filter(ok); B = B.filter(ok);
   if (!A.length || !B.length) throw new Error('Um dos ranges ficou vazio (cartas repetidas no board).');
-  const deck = [...Array(52).keys()].filter(c => !dead.has(c));
-  const need = 5 - board.length;
+  const r = board.length ? sweepEquity(A, B, board) : await preflopEquity(A, B);
+  if (!r.total) throw new Error('Os ranges não têm combos compatíveis entre si.');
+  return r;
+}
+function sweepEquity(A, B, board) {
+  const rest = [...Array(52).keys()].filter(c => !board.includes(c)), need = 5 - board.length;
+  const runouts = need === 0 ? [[]] : need === 1 ? rest.map(c => [c]) : rest.flatMap((c, i) => rest.slice(i + 1).map(d => [c, d]));
+  const byCard = Array.from({ length: 52 }, () => []);
+  B.forEach((b, j) => b.cards.forEach(c => byCard[c].push(j)));
+  const vb = new Float64Array(B.length), seven = new Array(7);
+  const value = (cards, full) => { seven[0] = cards[0]; seven[1] = cards[1]; for (let i = 0; i < 5; i++) seven[i + 2] = full[i]; return handValue(seven); };
   let win = 0, tie = 0, total = 0;
-  const showdown = (a, b, run, w) => {
-    const va = handValue([...a, ...board, ...run]), vb = handValue([...b, ...board, ...run]);
-    total += w; if (va > vb) win += w; else if (va === vb) tie += w;
-  };
-  const runouts = need === 0 ? 1 : need === 1 ? 46 : need === 2 ? 1035 : Infinity;
-  if (A.length * B.length * runouts <= 1.5e6) {
+  for (const run of runouts) {
+    const full = [...board, ...run], live = (x) => !run.includes(x.cards[0]) && !run.includes(x.cards[1]);
+    const idx = [];
+    for (let j = 0; j < B.length; j++) if (live(B[j])) { vb[j] = value(B[j].cards, full); idx.push(j); } else vb[j] = -1;
+    idx.sort((x, y) => vb[x] - vb[y]);
+    const vals = idx.map(j => vb[j]), cum = [0];
+    for (const j of idx) cum.push(cum[cum.length - 1] + B[j].w);
+    const bound = (v, strict) => { let lo = 0, hi = vals.length; while (lo < hi) { const m = (lo + hi) >> 1; if (strict ? vals[m] <= v : vals[m] < v) lo = m + 1; else hi = m; } return lo; };
+    for (const a of A) {
+      if (!live(a)) continue;
+      const va = value(a.cards, full), lo = bound(va, false), hi = bound(va, true);
+      let less = cum[lo], eq = cum[hi] - cum[lo], all = cum[cum.length - 1];
+      for (const c of a.cards) for (const j of byCard[c]) {
+        if (vb[j] < 0 || (c === a.cards[1] && B[j].cards.includes(a.cards[0]))) continue;   // morto ou já descontado
+        const w = B[j].w;
+        all -= w;
+        if (vb[j] < va) less -= w; else if (vb[j] === va) eq -= w;
+      }
+      win += a.w * less; tie += a.w * eq; total += a.w * all;
+    }
+  }
+  return { equity: total ? (win + tie / 2) / total : 0, win: win / total, tie: tie / total, total, exact: true, how: 'todos os boards' };
+}
+async function preflopEquity(A, B) {
+  const perms = (function all(p) { return p.length < 2 ? [p] : p.flatMap((x, i) => all(p.filter((_, j) => j !== i)).map(q => [x, ...q])); })([0, 1, 2, 3]);
+  const canonical = (a, b) => perms.map(p => {
+    const f = (c) => (c & ~3) | p[c & 3], x = a.map(f).sort((u, v) => v - u), y = b.map(f).sort((u, v) => v - u);
+    return x.concat(y).map(c => String(c).padStart(2, '0')).join('');
+  }).sort()[0];
+  if (A.length * B.length <= 300) {
+    const pats = new Map();
     for (const a of A) for (const b of B) {
       if (a.cards.some(c => b.cards.includes(c))) continue;
-      const w = a.w * b.w;
-      const rest = deck.filter(c => !a.cards.includes(c) && !b.cards.includes(c));
-      if (need === 0) showdown(a.cards, b.cards, [], w);
-      else if (need === 1) for (const x of rest) showdown(a.cards, b.cards, [x], w);
-      else for (let i = 0; i < rest.length; i++) for (let j = i + 1; j < rest.length; j++) showdown(a.cards, b.cards, [rest[i], rest[j]], w);
+      const k = canonical(a.cards, b.cards);
+      pats.set(k, (pats.get(k) || 0) + a.w * b.w);
     }
-    if (!total) throw new Error('Os ranges não têm combos compatíveis entre si.');
-    return { equity: (win + tie / 2) / total, win: win / total, tie: tie / total, exact: true, samples: total };
-  }
-  // ponytail: Monte Carlo com tempo fixo; erro típico ~0,2% com 100 mil amostras.
-  const pick = (xs) => { let r = Math.random() * xs.sum; for (const x of xs) if ((r -= x.w) <= 0) return x; return xs[xs.length - 1]; };
-  A.sum = A.reduce((s, x) => s + x.w, 0); B.sum = B.reduce((s, x) => s + x.w, 0);
-  const end = performance.now() + budgetMs;
-  let n = 0, misses = 0;
-  while (performance.now() < end) {
-    for (let k = 0; k < 500; k++) {
-      const a = pick(A), b = pick(B);
-      if (a.cards.some(c => b.cards.includes(c))) { misses++; continue; }
-      const used = new Set([...a.cards, ...b.cards]);
-      const run = [];
-      while (run.length < need) { const c = deck[Math.floor(Math.random() * deck.length)]; if (!used.has(c)) { used.add(c); run.push(c); } }
-      showdown(a.cards, b.cards, run, 1);
-      n++;
+    if (pats.size <= 3) {
+      let win = 0, tie = 0, total = 0;
+      for (const [k, w] of pats) {
+        const c = k.match(/../g).map(Number), a = c.slice(0, 2), b = c.slice(2);
+        const rest = [...Array(52).keys()].filter(x => !c.includes(x)), ha = [...a, 0, 0, 0, 0, 0], hb = [...b, 0, 0, 0, 0, 0];
+        let wn = 0, tn = 0, n = 0;
+        const m = rest.length;
+        for (let i = 0; i < m; i++) for (let j = i + 1; j < m; j++) for (let q = j + 1; q < m; q++) for (let l = q + 1; l < m; l++) for (let o = l + 1; o < m; o++) {
+          ha[2] = hb[2] = rest[i]; ha[3] = hb[3] = rest[j]; ha[4] = hb[4] = rest[q]; ha[5] = hb[5] = rest[l]; ha[6] = hb[6] = rest[o];
+          const va = handValue(ha), vb = handValue(hb);
+          if (va > vb) wn++; else if (va === vb) tn++;
+          n++;
+        }
+        win += w * wn / n; tie += w * tn / n; total += w;
+      }
+      return { equity: (win + tie / 2) / total, win: win / total, tie: tie / total, total, exact: true, how: 'todos os boards' };
     }
-    if (!n && misses > 50000) throw new Error('Os ranges não têm combos compatíveis entre si.');
   }
-  return { equity: (win + tie / 2) / total, win: win / total, tie: tie / total, exact: false, samples: n };
+  // Tabela exata por classe: vale quando cada classe tem o mesmo peso em todos os combos.
+  await pfLoad();
+  const cls = (cards) => { const hi = Math.max(cards[0] >> 2, cards[1] >> 2), lo = Math.min(cards[0] >> 2, cards[1] >> 2), row = 12 - hi, col = 12 - lo;
+    return hi === lo ? row * 13 + row : (cards[0] & 3) === (cards[1] & 3) ? row * 13 + col : col * 13 + row; };
+  const byClass = (R) => {
+    const w = new Map(), n = new Map();
+    for (const x of R) { const k = cls(x.cards); if (w.has(k) && w.get(k) !== x.w) return null; w.set(k, x.w); n.set(k, (n.get(k) || 0) + 1); }
+    for (const [k, c] of n) if (c !== pfCombosOf(k).length) return null;
+    return w;
+  };
+  const wa = byClass(A), wb = byClass(B);
+  if (!wa || !wb) throw new Error('Sem board, a conta exata precisa que cada mão do range tenha o mesmo peso em todos os combos (ex.: AKs inteiro, não só AhKh). Use mãos inteiras ou poucos combos.');
+  let eq = 0, total = 0;
+  for (const [i, x] of wa) for (const [j, y] of wb) { const w = x * y * pfPairs[i * 169 + j]; eq += w * pfEq[i * 169 + j]; total += w; }
+  return { equity: total ? eq / total : 0, win: null, tie: null, total, exact: true, how: 'tabela exata de equity pré-flop' };
 }
 
 // ICM (Malmuth-Harville): probabilidade de cada colocação proporcional às fichas restantes.
@@ -2284,7 +2331,7 @@ function runEquity() {
   $('#eqOut').innerHTML = '<p class="hint">Calculando…</p>';
   setTimeout(computeEquity, 30);
 }
-function computeEquity() {
+async function computeEquity() {
   const a = $('#eqA').value, b = $('#eqB').value, boardText = $('#eqBoard').value;
   store.set('gto-calc-equity', { a, b, board: boardText });
   try {
@@ -2292,10 +2339,10 @@ function computeEquity() {
     if (!board || board.length > 5 || board.length === 1 || board.length === 2) throw new Error('Board precisa ter 0, 3, 4 ou 5 cartas diferentes.');
     const A = parseRange(a), B = parseRange(b);
     if (!A.length || !B.length) throw new Error('Preencha as duas mãos ou ranges.');
-    const r = rangeEquity(A, B, board);
+    const r = await rangeEquity(A, B, board);
     calcResult = `<div class="eq-result"><div><small>Você</small><b data-count="${r.equity}" data-fmt="pct">${pct(r.equity)}</b></div><div><small>Vilão</small><b data-count="${1 - r.equity}" data-fmt="pct">${pct(1 - r.equity)}</b></div></div>
       <div class="summary"><div style="width:${100 * r.equity}%;background:var(--primary)"></div><div style="width:${100 * (1 - r.equity)}%;background:var(--fold)"></div></div>
-      <p class="hint">Vitória ${pct(r.win)} · empate ${pct(r.tie)} · ${r.exact ? 'cálculo exato' : `Monte Carlo com ${r.samples.toLocaleString('pt-BR')} simulações (erro ≈ ±0,3%)`}.</p>`;
+      <p class="hint">${r.win != null ? 'Vitória ' + pct(r.win) + ' · empate ' + pct(r.tie) + ' · ' : ''}cálculo exato (${r.how}).</p>`;
   } catch (err) { calcResult = `<div class="error">${err.message}</div>`; }
   $('#eqOut').innerHTML = calcResult;
 }
@@ -2406,7 +2453,7 @@ document.addEventListener('keydown', (e) => {
 // ---------- push/fold ----------
 // Equilíbrio de shove/fold pré-flop com stacks curtos: quem abre só dá all-in ou fold; quem está atrás paga ou
 // folda. Simplificações: só o primeiro a pagar entra (sem overcall) e, se o shover foldar, o BB leva o pote.
-// A equity entre classes vem de pushfold-equity.bin (gerado no CI por deploy/pushfold/equity.mjs).
+// A equity entre classes vem de pushfold-equity.bin (exata, gerada no CI por src/bin/equity_table.rs).
 const PF_POS = ['UTG', 'UTG+1', 'MP', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB'];
 const PF_HANDS = Array.from({ length: 169 }, (_, k) => {
   const R = 'AKQJT98765432', r = Math.floor(k / 13), c = k % 13;
