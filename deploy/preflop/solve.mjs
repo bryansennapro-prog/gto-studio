@@ -1,15 +1,17 @@
-// Solver pré-flop de cash 6-max, 100bb, sem rake e sem ante. Roda no GitHub Actions (com cache).
-// Uso: node deploy/preflop/solve.mjs <equity.bin> <saida.json> [iterações]
+// Solver pré-flop de cash 6-max, 100bb, sem rake e sem ante. Roda no GitHub Actions (.github/workflows/preflop.yml).
+// Uso: node deploy/preflop/solve.mjs <equity.bin> <saida.json> [iterações] [estado.json]
 //
-// Modelo (simplificado; não é um solver completo de pré-flop + pós-flop):
+// Árvore (abstração, como em todo solver):
 // - Ações: fold, open (2,5bb; SB 3bb), 3-bet, 4-bet, all-in. Sem limp.
 // - Em cada nível de aposta só um jogador pode pagar; quem vem depois de um call só desiste ou aumenta.
 //   Assim todo pote chega ao flop com dois jogadores. Contra open, só BTN e blinds pagam a frio; contra 3-bet,
 //   só quem já entrou na mão.
-// - No flop, cada mão leva a sua equity (tabela 169 × 169, com remoção de cartas entre os dois)
-//   ajustada pela "realização de equity": quem está fora de posição realiza menos, mãos suited e
-//   conectadas realizam mais, e o efeito diminui em potes com 3-bet e 4-bet (stack menor em relação ao pote).
-//   All-in: equity pura.
+// Valor no flop: equity (tabela 169 × 169, com remoção de cartas entre os dois) × realização de equity de cada mão.
+// - Com estado.json (deploy/preflop/ev.mjs), a realização vem do solver pós-flop: EV real da mão em flops
+//   representativos ÷ (equity × pote), medida com os ranges desta solução. Os ciclos se repetem até os ranges
+//   pararem de mudar; aí o EV de cada mão no flop é o que o solver pós-flop calculou.
+// - Sem medida (primeiro ciclo, ou mão que nem chega à decisão), usa o modelo abaixo; essas situações saem em "model".
+// - All-in: equity pura.
 // - CFR+ com atualização alternada, média linear da estratégia.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -45,7 +47,7 @@ function build(st) {
     const [a, b] = live;
     const ctx = st.bet >= STACK ? 'allin' : st.level === 1 ? 'srp' : st.level === 2 ? '3bet' : '4bet';
     const [oop, ip] = POST[a] < POST[b] ? [a, b] : [b, a];
-    return { term: 'show', oop, ip, ctx, inv: st.inv.slice() };
+    return { term: 'show', oop, ip, ctx, key: SEATS[oop] + '-' + SEATS[ip] + '-' + ctx, inv: st.inv.slice() };
   }
   const p = st.pending[0], rest = st.pending.slice(1);
   const node = { player: p, actions: [], children: [], id: nodeCount++ };
@@ -100,8 +102,8 @@ function realization(k, eq, role, ctx) {
   return [oop, ip][r] + f * (PLAY[r][k] + MODEL.slope[ctx] * (eq - 0.5));
 }
 
-// ---------- CFR
-function solve(eqBuf, iterations, log = () => {}) {
+// ---------- tabelas: equity E[i][j] e peso W[i][j] dos pares de combos sem carta repetida (por combo de i)
+function tables(eqBuf) {
   const E = Float64Array.from(new Uint16Array(eqBuf.buffer, eqBuf.byteOffset, eqBuf.byteLength / 2), x => x / 65535);
   // pares de combos sem carta repetida entre duas classes
   const combos = HANDS.map((_, k) => {
@@ -118,23 +120,40 @@ function solve(eqBuf, iterations, log = () => {}) {
     for (const a of combos[i]) for (const b of combos[j]) if (a[0] !== b[0] && a[0] !== b[1] && a[1] !== b[0] && a[1] !== b[1]) n++;
     W[i * N + j] = n / (COMBOS[i] * 1225);
   }
-  // WS[ctx][role]: W × fatia do pote do jogador (linha) contra o oponente (coluna)
-  const WS = {};
-  for (const ctx of ['srp', '3bet', '4bet', 'allin']) {
-    WS[ctx] = {};
-    for (const role of ['oop', 'ip']) {
-      const other = role === 'oop' ? 'ip' : 'oop', M = new Float64Array(N * N);
-      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
-        const e = E[i * N + j];
-        let s = e;
-        if (ctx !== 'allin') {
-          const a = e * realization(i, e, role, ctx), b = (1 - e) * realization(j, 1 - e, other, ctx);
-          s = a + b > 0 ? a / (a + b) : 0.5;
-        }
-        M[i * N + j] = W[i * N + j] * s;
+  return { E, W };
+}
+
+// ---------- CFR
+function solve(eqBuf, iterations, log = () => {}, state = null) {
+  const { E, W } = tables(eqBuf);
+  // M[i][j] = W × parte do pote da mão i (de quem decide) contra j. Medida: E × realização medida da mão i.
+  const model = {}, cache = new Map(), modelUsed = new Set();
+  const modelMatrix = (ctx, role) => model[ctx + role] ??= (() => {
+    const other = role === 'oop' ? 'ip' : 'oop', M = new Float64Array(N * N);
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const e = E[i * N + j];
+      let s = e;
+      if (ctx !== 'allin') {
+        const a = e * realization(i, e, role, ctx), b = (1 - e) * realization(j, 1 - e, other, ctx);
+        s = a + b > 0 ? a / (a + b) : 0.5;
       }
-      WS[ctx][role] = M;
+      M[i * N + j] = W[i * N + j] * s;
     }
+    return M;
+  })();
+  function matrix(term, role) {
+    const id = term.key + ':' + role;
+    if (cache.has(id)) return cache.get(id);
+    const base = modelMatrix(term.ctx, role), R = term.ctx !== 'allin' && state?.groups?.[term.key]?.[role];
+    let M = base;
+    if (term.ctx !== 'allin' && !R) modelUsed.add(term.key);
+    if (R) {
+      M = new Float64Array(N * N);
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++)
+        M[i * N + j] = R[i] == null ? base[i * N + j] : W[i * N + j] * E[i * N + j] * R[i];
+    }
+    cache.set(id, M);
+    return M;
   }
 
   const root = build({ inv: [0, 0, 0, 0, 0.5, 1], folded: Array(H).fill(false), pending: [0, 1, 2, 3, 4, 5], bet: 1, level: 0, raiser: 5, matched: 0, callers: 0, entered: {} });
@@ -176,7 +195,7 @@ function solve(eqBuf, iterations, log = () => {}) {
         return out;
       }
       const tmp = new Float64Array(N), base = new Float64Array(N);
-      mv(WS[n.ctx][me === n.oop ? 'oop' : 'ip'], reach[opp], tmp, pot, 0);
+      mv(matrix(n, me === n.oop ? 'oop' : 'ip'), reach[opp], tmp, pot, 0);
       mv(W, reach[opp], base, -n.inv[me], 0);
       for (let h = 0; h < N; h++) out[h] = scal * (tmp[h] + base[h]);
       return out;
@@ -257,13 +276,14 @@ function solve(eqBuf, iterations, log = () => {}) {
       for (let a = 0; a < k; a++) n.strat[h * k + a] = s > 0 ? n.sum[h * k + a] / s : 1 / k;
     }
   }
-  return { root, nodes, total, cfvNoUpdate };
+  return { root, nodes, total, cfvNoUpdate, modelUsed };
 }
 
 // ---------- saída
 function exportTree({ root, total, cfvNoUpdate }, minProb) {
-  const out = [];
-  (function walk(n, reach, hist) {
+  const out = [], groups = {};
+  const round4 = (r) => Array.from(r, x => Math.round(x * 1e4) / 1e4);
+  (function walk(n, reach, hist, before) {
     if (n.term) return;
     let prob = 1;
     for (let q = 0; q < H; q++) prob *= total(reach[q]);
@@ -284,23 +304,40 @@ function exportTree({ root, total, cfvNoUpdate }, minProb) {
       ends: n.children.map(c => !c.term ? null : c.term === 'win' ? { win: SEATS[c.winner] } : { oop: SEATS[c.oop], ip: SEATS[c.ip], ctx: c.ctx }),
       prob: Math.round(prob * 1e5) / 1e5,
     });
+    const nextBefore = before.slice(); nextBefore[p] = reach[p];
     for (let a = 0; a < k; a++) {
       const r = new Float64Array(N);
       for (let h = 0; h < N; h++) r[h] = reach[p][h] * n.strat[h * k + a];
       const next = reach.slice(); next[p] = r;
-      walk(n.children[a], next, [...hist, SEATS[p] + ':' + n.actions[a]]);
+      const c = n.children[a];
+      if (c.term === 'show' && c.ctx !== 'allin') {
+        // Linha que chega ao flop: ranges finais e o range de quem ainda decidia (também é medido)
+        let pr = 1;
+        for (let q = 0; q < H; q++) pr *= total(next[q]);
+        const g = groups[c.key] ??= { key: c.key, ctx: c.ctx, prob: 0, best: null };
+        g.prob += pr;
+        if (!g.best || pr > g.best.prob) g.best = {
+          prob: pr, hist: [...hist, SEATS[p] + ':' + n.actions[a]], pot: c.inv.reduce((x, y) => x + y, 0), stack: STACK - Math.max(...c.inv),
+          oop: round4(next[c.oop]), ip: round4(next[c.ip]), oopBefore: round4(nextBefore[c.oop]), ipBefore: round4(nextBefore[c.ip]),
+        };
+      }
+      walk(c, next, [...hist, SEATS[p] + ':' + n.actions[a]], nextBefore);
     }
-  })(root, Array.from({ length: H }, () => new Float64Array(N).fill(1)), []);
-  return out;
+  })(root, Array.from({ length: H }, () => new Float64Array(N).fill(1)), [], Array.from({ length: H }, () => new Float64Array(N).fill(1)));
+  return { nodes: out, groups: Object.values(groups).sort((a, b) => b.prob - a.prob) };
 }
 
 const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop());
 if (isMain) {
-  const [eqFile, outFile, itArg] = process.argv.slice(2);
-  if (!eqFile || !outFile) { console.error('uso: node deploy/preflop/solve.mjs <equity.bin> <saida.json> [iterações]'); process.exit(1); }
+  const [eqFile, outFile, itArg, stateFile] = process.argv.slice(2);
+  if (!eqFile || !outFile) { console.error('uso: node deploy/preflop/solve.mjs <equity.bin> <saida.json> [iterações] [estado.json]'); process.exit(1); }
   const iterations = Number(itArg) || 600;
-  const res = solve(readFileSync(eqFile), iterations, console.log);
-  const nodes = exportTree(res, 0.0005);
+  const state = stateFile ? JSON.parse(readFileSync(stateFile, 'utf8')) : null;
+  const res = solve(readFileSync(eqFile), iterations, console.log, state);
+  const { nodes, groups } = exportTree(res, 0.0005);
+  // Situações em que o valor do flop ainda veio do modelo, com a chance de acontecer (por mão dada)
+  const model = groups.filter(g => res.modelUsed.has(g.key)).map(g => ({ key: g.key, prob: Math.round(g.prob * 1e5) / 1e5 }));
+  console.log(`ciclo ${state?.iteration ?? 0}; situações com modelo: ${model.length} (${(100 * model.reduce((s, g) => s + g.prob, 0)).toFixed(2)}% das mãos)`);
   const freq = (n) => {
     const tot = [0, 0, 0]; let all = 0;
     n.strat.forEach((s, h) => s.forEach((x, a) => { tot[a] += COMBOS[h] * n.reach[h] * x; })), n.reach.forEach((r, h) => all += COMBOS[h] * r * 1000);
@@ -308,8 +345,9 @@ if (isMain) {
   };
   for (const n of nodes.filter(n => n.hist.length <= 5 && n.hist.every(x => x.endsWith(':F') || n.hist.indexOf(x) === n.hist.length - 1))) console.log((n.hist.join(' ') || '(início)') + ' → ' + n.player + ': ' + freq(n));
   mkdirSync(dirname(outFile), { recursive: true });
-  writeFileSync(outFile, JSON.stringify({ version: 1, stack: STACK, seats: SEATS, hands: HANDS, iterations, nodes }));
+  writeFileSync(outFile, JSON.stringify({ version: 2, stack: STACK, seats: SEATS, hands: HANDS, iterations, cycle: state?.iteration ?? 0,
+    flops: state?.flops ?? 0, change: state?.change ?? null, model, groups, nodes }));
   console.log(`${nodes.length} nós exportados`);
 }
 
-export { solve, exportTree, HANDS, COMBOS, SEATS };
+export { solve, exportTree, tables, HANDS, COMBOS, SEATS, N };

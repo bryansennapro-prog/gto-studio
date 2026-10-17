@@ -818,22 +818,6 @@ const PRESETS = [
   { group: CASH, name: 'BTN 3-bet vs CO call (pote 3-bet)', pot: 17.5, stack: 92,
     oop: 'JJ-77,AQs-ATs,AQo,KQs,KJs,QJs,JTs,T9s',
     ip: 'QQ+,AKs,AKo,AQs,AJs,A5s-A3s,KQs,KJs,K9s,QTs,J9s,T8s,76s,65s' },
-  // Ranges abaixo: da solução da aba Pré-flop (deploy/preflop/solve.mjs), com o peso de cada mão.
-  { group: CASH, name: 'HJ open vs BB call (pote simples)', pot: 5.5, stack: 97.5,
-    oop: 'AJs,ATs,A9s,A8s,A7s,A6s,A5s,A4s,A3s,A2s,KQs:0.11,KJs,KTs,K9s,K8s,K7s,K6s,K5s,K4s,K3s,K2s,AQo:0.28,KQo,QJs:0.96,QTs,Q9s,Q8s,Q7s,Q6s,Q5s,Q4s,Q3s,Q2s,AJo,KJo,QJo,JTs,J9s,J8s,J7s,J6s,J5s,J4s,J3s:0.06,ATo,KTo,QTo,JTo,T9s,T8s,T7s,T6s,T5s,T4s:0.03,A9o,J9o:0.25,T9o,98s,97s,96s,95s,A8o,88,87s,86s,85s,A7o,77,76s,75s,74s,A6o,66,65s,64s,63s:0.95,A5o,55,54s,53s,A4o,44,43s,A3o,33:0.92,A2o,22:0.88',
-    ip: 'AA,AKs,AQs,AJs,ATs,A9s,A8s,A7s,A6s,A5s,A4s,A3s:0.32,A2s:0.03,AKo,KK,KQs,KJs,KTs,K9s:0.94,AQo,KQo,QQ,QJs,QTs,Q9s:0.43,AJo,KJo:0.55,JJ,JTs,ATo,TT,A9o,99,A8o:0.44,88,77,66,55,44' },
-  { group: CASH, name: 'SB 3-bet vs BTN call (pote 3-bet)', pot: 23, stack: 89,
-    oop: 'AA,AKs,AQs,AJs,ATs,A9s,A8s,A7s,A6s:0.36,A5s,AKo,KK,KQs,KJs,KTs,AQo,KQo,QQ,QJs,AJo,KJo:0.22,JJ,ATo,TT,A9o,99,A8o:0.24,88,77,66,55,44:0.48',
-    ip: 'AQs,AJs,ATs,A9s,A8s,A7s,A6s,A5s,A4s,A3s,A2s,AKo:0.32,KQs,KJs,KTs,K9s,K8s,K7s,K6s,K5s:0.1,AQo,KQo,QJs,QTs,Q9s,Q8s,AJo,KJo,QJo,JTs,J9s,J8s,J7s:0.15,ATo,KTo:0.85,QTo:0.32,JTo,TT,T9s,T8s,T7s,A9o,99,98s,97s,A8o,88,87s,86s:0.45,A7o,77,76s,66,55,44,33,22' },
-  { group: CASH, name: 'BB 3-bet vs CO call (pote 3-bet)', pot: 22.5, stack: 89,
-    oop: 'AA,AKs,AQs,AJs,AKo,KK,KQs,AQo,KQo:0.35,QQ,QJs:0.66,JJ,TT,99,88,77:0.53',
-    ip: 'AKs:0.08,AQs,AJs,ATs,A9s,A8s:0.45,A5s:0.94,A4s:0.04,AKo,KQs,KJs,KTs,AQo,KQo:0.43,QQ,QJs,QTs:0.9,AJo,JJ,JTs,TT,99,88,77,66:0.8,55:0.26' },
-  { group: CASH, name: 'BB 3-bet vs SB call (pote 3-bet)', pot: 19, stack: 90.5,
-    oop: 'AJs,ATs,A9s,A8s,A7s,A6s,A5s,A4s,A3s:0.63,A2s:0.05,KQs,KJs,KTs,K9s,KQo,QJs,QTs,Q9s,AJo,KJo:0.86,QJo:0.59,JTs,J9s,ATo,T9s,A9o,98s:0.42,A8o:0.33,88:0.39,77,66,55,44,33:0.23',
-    ip: 'AA,AKs,AQs,AJs,ATs,A9s,A8s,A7s:0.75,A6s:0.43,A5s,A4s:0.81,A3s:0.29,A2s:0.15,AKo,KK,KQs,KJs,KTs,AQo,KQo,QQ,QJs,QTs,AJo,JJ,JTs,J9s:0.45,ATo,TT,T9s,A9o,99,A8o:0.17,98o:0.07,88,87s:0.78,97o:0.2,87o:0.96,77,86o:0.29,76o:0.81,66,55,44,33,22' },
-  { group: CASH, name: 'CO 3-bet vs HJ call (pote 3-bet)', pot: 17.5, stack: 92,
-    oop: 'AQs,AJs,ATs,A9s,KQs,KJs,AQo,KQo:0.69,QJs:0.89,AJo,ATo:0.44,TT:0.62,99,88,77,66,55:0.9',
-    ip: 'AA,AKs,AQs,AJs,ATs,A9s,A8s:0.08,AKo,KK,KQs,KJs,KTs:0.18,AQo,KQo,QQ,QJs,AJo,JJ,JTs:0.82,ATo:0.89,TT,99,88,77,66,55' },
   { group: MTT, name: '40bb · BTN open 2,2 vs BB call', pot: 5.9, stack: 37.8,
     oop: 'TT-22,AJs-A2s,AJo-A2o,KJs-K2s,KJo-K4o,QJs-Q2s,QJo-Q7o,J2s+,J7o+,T3s+,T7o+,93s+,96o+,84s+,86o+,73s+,75o+,63s+,65o,52s+,54o,42s+,32s',
     ip: '22+,A2s+,A2o+,K2s+,K7o+,Q4s+,Q9o+,J6s+,J9o+,T6s+,T9o,95s+,98o,85s+,74s+,64s+,53s+,43s' },
@@ -893,11 +877,6 @@ const TABLES = {
   'SB open vs BB call (pote simples)': { depth: 100, oopSeat: 'SB', ipSeat: 'BB', pre: [['SB', 'Raise 3'], ['BB', 'Call']] },
   'BB 3-bet vs BTN call (pote 3-bet)': { depth: 100, oopSeat: 'BB', ipSeat: 'BTN', pre: [['BTN', 'Raise 2,5'], ['BB', 'Raise 11'], ['BTN', 'Call']] },
   'BTN 3-bet vs CO call (pote 3-bet)': { depth: 100, oopSeat: 'CO', ipSeat: 'BTN', pre: [['CO', 'Raise 2,5'], ['BTN', 'Raise 8'], ['CO', 'Call']] },
-  'HJ open vs BB call (pote simples)': { depth: 100, oopSeat: 'BB', ipSeat: 'HJ', pre: [['HJ', 'Raise 2,5'], ['BB', 'Call']] },
-  'SB 3-bet vs BTN call (pote 3-bet)': { depth: 100, oopSeat: 'SB', ipSeat: 'BTN', pre: [['BTN', 'Raise 2,5'], ['SB', 'Raise 11'], ['BTN', 'Call']] },
-  'BB 3-bet vs CO call (pote 3-bet)': { depth: 100, oopSeat: 'BB', ipSeat: 'CO', pre: [['CO', 'Raise 2,5'], ['BB', 'Raise 11'], ['CO', 'Call']] },
-  'BB 3-bet vs SB call (pote 3-bet)': { depth: 100, oopSeat: 'SB', ipSeat: 'BB', pre: [['SB', 'Raise 3'], ['BB', 'Raise 9,5'], ['SB', 'Call']] },
-  'CO 3-bet vs HJ call (pote 3-bet)': { depth: 100, oopSeat: 'HJ', ipSeat: 'CO', pre: [['HJ', 'Raise 2,5'], ['CO', 'Raise 8'], ['HJ', 'Call']] },
   '40bb · BTN open 2,2 vs BB call': { depth: 40, oopSeat: 'BB', ipSeat: 'BTN', pre: [['BTN', 'Raise 2,2'], ['BB', 'Call']] },
   '40bb · CO open 2,2 vs BB call': { depth: 40, oopSeat: 'BB', ipSeat: 'CO', pre: [['CO', 'Raise 2,2'], ['BB', 'Call']] },
   '40bb · BB 3-bet vs BTN call': { depth: 40, oopSeat: 'BB', ipSeat: 'BTN', pre: [['BTN', 'Raise 2,2'], ['BB', 'Raise 9'], ['BTN', 'Call']] },
@@ -2697,6 +2676,16 @@ function preSituation(n) {
   return acts.map(([s, a, i], j) => (s === n.player ? (j ? 'você' : 'Você') : (j ? 'o' : 'O') + ' <b>' + s + '</b>') + ' ' + preLabel(a, n.hist.slice(0, i)).toLowerCase().replace(/^call$/, 'pagou').replace(/^all-in$/, 'deu all-in').replace(/^(open|3-bet|4-bet|5-bet) (.+)$/, (m, k, v) => (k === 'open' ? 'abriu para ' : 'deu ' + k + ' para ') + v + ' bb')).join(', ') +
     '. Sua vez no <b>' + n.player + '</b>.';
 }
+// Como a solução foi calculada (preflop.json): ciclo, flops medidos, quanto mudou e linhas ainda sem medição.
+function preAbout() {
+  const m = preSol.model || [], mp = m.reduce((s, g) => s + g.prob, 0);
+  return 'Como foi calculado: ' + (preSol.cycle ? 'ciclo ' + preSol.cycle + ' do solver pré-flop, com o EV pós-flop de cada mão medido pelo solver em ' + preSol.flops +
+      ' flops representativos por linha (margem de 1% do pote)' + (preSol.change != null ? '; no último ciclo a medição mudou ' + pct(preSol.change) : '') + '.'
+    : 'primeiro ciclo, ainda sem medição do pós-flop.') +
+    (m.length ? ' Linhas ainda sem medição (' + pct(mp) + ' das mãos): ' + m.map(g => g.key.replace(/-/g, ' ')).join(', ') + '.' : '') +
+    ' Árvore: open 2,5 (SB 3), 3-bet 3,2x em posição e 4,4x fora, 4-bet 2,2x/2,5x e all-in; sem limp; todo pote chega ao flop com dois jogadores ' +
+    '(só um call por aposta; contra open, só BTN e blinds pagam a frio).';
+}
 function preState(hist) {
   const inv = [0, 0, 0, 0, 0.5, 1], acts = SEATS.map(() => []), folded = SEATS.map(() => false);
   let bet = 1;
@@ -2755,7 +2744,7 @@ async function preflopView() {
   const el = $('#pre');
   if (!preSol) {
     el.innerHTML = '<div class="empty"><p>Carregando…</p></div>';
-    try { await preLoad(); } catch { el.innerHTML = '<div class="error">Não foi possível carregar a solução pré-flop.</div>'; return; }
+    try { await preLoad(); } catch { el.innerHTML = '<div class="empty"><p>A solução pré-flop ainda está sendo calculada na nuvem (leva algumas horas). Volte mais tarde.</p></div>'; return; }
   }
   const n = preNode(preHist);
   if (!n) {
@@ -2782,7 +2771,7 @@ async function preflopView() {
   el.innerHTML = preLine(preHist, n) + '<div class="study-body"><div><div class="range-head"><b>' + preDesc(n) + '</b>' +
     (preHist.length ? '<button class="mini-btn" onclick="preBack(0)">Recomeçar</button>' : '') + '</div>' + preGrid(n, sel) + '</div><div class="study-right">' + right + '</div></div>' +
     '<p class="hint">Cash 6-max, 100bb, sem rake. Clique numa ação (no topo ou nos cartões) para seguir a linha e numa ação já feita para voltar. ' +
-    'Modelo simplificado: sem limp; só um jogador paga em cada nível de aposta e, contra open, só BTN e blinds pagam a frio; o pós-flop é estimado pela equity com ajuste de posição e de jogabilidade da mão. UTG, HJ e CO saem um pouco mais apertados que em soluções completas.</p>';
+    preAbout() + '</p>';
 }
 
 // Treino: sorteia um nó (pela chance de acontecer) e uma mão do range de quem decide.
@@ -2812,7 +2801,7 @@ async function preTrainView() {
   const el = $('#pre');
   if (!preSol) {
     el.innerHTML = '<div class="empty"><p>Carregando…</p></div>';
-    try { await preLoad(); } catch { el.innerHTML = '<div class="error">Não foi possível carregar a solução pré-flop.</div>'; return; }
+    try { await preLoad(); } catch { el.innerHTML = '<div class="empty"><p>A solução pré-flop ainda está sendo calculada na nuvem (leva algumas horas). Volte mais tarde.</p></div>'; return; }
   }
   if (!preQuiz) preNewQuiz();
   const q = preQuiz, n = q.n, names = n.actions.map(a => preLabel(a, n.hist)), colors = preColors(n.actions);

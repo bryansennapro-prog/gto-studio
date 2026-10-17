@@ -35,3 +35,8 @@ codegen-units = 1
 name = "library"
 path = "src/bin/library.rs"
 required-features = ["native"]
+
+[[bin]]
+name = "preflop_ev"
+path = "src/bin/preflop_ev.rs"
+required-features = ["native"]
