@@ -164,6 +164,9 @@ fn main() -> Result<(), String> {
         e[j * 169 + i] = 1.0 - x;
     }
     let bytes: Vec<u8> = e.iter().flat_map(|x| ((x * 65535.0).round() as u16).to_le_bytes()).collect();
+    if let Some(dir) = std::path::Path::new(out).parent().filter(|d| !d.as_os_str().is_empty()) {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
     fs::write(out, bytes).map_err(|e| e.to_string())?;
     println!("pronto: {out} ({}s)", started.elapsed().as_secs());
     Ok(())
