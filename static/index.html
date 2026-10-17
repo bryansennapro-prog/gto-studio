@@ -3078,7 +3078,7 @@ async function simView() {
   } else if (s.stage === 'flop') {
     main = '<p><b>' + s.preset + '</b> · você ' + (s.heroP === 'OOP' ? 'fora de posição' : 'em posição') + ' com ' + '<span class="cards mini">' + comboCards(s.hole.join(''), false) + '</span>' + '</p>';
     if (s.msg === 'missing') main += '<p>Esse flop ainda não está na Biblioteca para esta situação.</p><div class="row-inline"><button class="btn-primary" onclick="simLoadFlop(true)">Resolver no aparelho</button>' +
-      '<button onclick="simSave();sim.board=[];sim.msg=\'\';simView()">Escolher outro flop</button></div><p class="hint">Leva de alguns segundos a alguns minutos (mais em cash 100bb e no celular). Fica guardado neste aparelho.</p>';
+      '<button onclick="simSave();sim.board=[];sim.log=sim.log.filter(x=>x.street!==\'Flop\');sim.msg=\'\';simView()">Escolher outro flop</button></div><p class="hint">Leva de alguns segundos a alguns minutos (mais em cash 100bb e no celular). Fica guardado neste aparelho.</p>';
     else main += '<p>Escolha as 3 cartas do flop no painel.</p>';
   } else {
     const n = s.node, t = TABLES[s.preset];
