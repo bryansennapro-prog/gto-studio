@@ -126,6 +126,12 @@ jobs:
           key: pushfold-${{ hashFiles('deploy/pushfold/equity.mjs') }}
       - name: Tabela de equity do Push/fold
         run: test -f pushfold/equity.bin || node deploy/pushfold/equity.mjs pushfold/equity.bin 20000
+      - uses: actions/cache@v4
+        with:
+          path: preflop
+          key: preflop-${{ hashFiles('deploy/preflop/solve.mjs', 'deploy/pushfold/equity.mjs') }}
+      - name: Solução pré-flop (cash 6-max 100bb)
+        run: test -f preflop/preflop.json || node deploy/preflop/solve.mjs pushfold/equity.bin preflop/preflop.json 1500
       - name: Ferramentas WebAssembly
         run: |
           rustup target add wasm32-unknown-unknown

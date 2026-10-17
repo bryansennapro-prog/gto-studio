@@ -12,5 +12,6 @@ sed "s/const BACKEND = 'server';/const BACKEND = 'wasm';/" static/index.html > d
 grep -q "const BACKEND = 'wasm';" dist/index.html || { echo "marcador BACKEND não encontrado" >&2; exit 1; }
 cp static/worker.js static/sw.js static/manifest.json static/icon.svg dist/
 if [ -f pushfold/equity.bin ]; then cp pushfold/equity.bin dist/pushfold-equity.bin; fi
+if [ -f preflop/preflop.json ]; then cp preflop/preflop.json dist/preflop.json; fi
 if [ -f library/index.json ]; then cp -r library dist/library; fi
 echo "Pronto: dist/ ($(du -sh dist | cut -f1))"

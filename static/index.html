@@ -199,7 +199,7 @@
 
   /* Trainer */
   .trainer { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
-  @media (max-width: 900px) { .trainer { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { .trainer { grid-template-columns: minmax(0, 1fr); } }
   .table { text-align: center; padding: 28px 18px; }
   .table .cards { justify-content: center; margin: 10px 0; }
   .seat { font-size: 13px; color: var(--muted); margin-top: 14px; }
@@ -602,6 +602,7 @@
     <a href="#/resolver" data-route="resolver">Resolver</a>
     <a href="#/estudar" data-route="estudar">Estudar</a>
     <a href="#/treinar" data-route="treinar">Treinar</a>
+    <a href="#/preflop" data-route="preflop">Pré-flop</a>
     <a href="#/pushfold" data-route="pushfold">Push/fold</a>
     <a href="#/analisar" data-route="analisar">Analisar</a>
     <a href="#/biblioteca" data-route="biblioteca">Biblioteca</a>
@@ -623,6 +624,7 @@
     <a href="#/treinar/jogar"><i class="ico-box">◎</i><span><b>Treinar</b><small>Jogue contra o GTO, com nota</small></span></a>
     <a href="#/treinar/construtor"><i class="ico-box">▧</i><span><b>Construtor de ranges</b><small>Pinte o range e compare</small></span></a>
     <a href="#/treinar/drills"><i class="ico-box">☰</i><span><b>Drills</b><small>Séries de mãos prontas e as suas</small></span></a>
+    <a href="#/preflop"><i class="ico-box">♣</i><span><b>Pré-flop</b><small>Cash 100bb: abrir, 3-bet e 4-bet</small></span></a>
     <a href="#/pushfold"><i class="ico-box">⇪</i><span><b>Push/fold</b><small>Stack curto: Nash e ICM</small></span></a>
     <a href="#/calculadoras"><i class="ico-box">∑</i><span><b>Calculadoras</b><small>Equity e ICM</small></span></a>
     <a href="#/analisar"><i class="ico-box">⌕</i><span><b>Analisar mãos</b><small>Importe o histórico do GGPoker ou PokerStars</small></span></a>
@@ -727,10 +729,18 @@
   <div id="pf"></div>
 </section>
 
+<!-- Pré-flop -->
+<section class="page" data-page="preflop" hidden>
+  <h2>Pré-flop</h2>
+  <p class="sub">Cash 6-max com 100bb: quando abrir, pagar, dar 3-bet e 4-bet em cada posição, mão a mão, e um treino com nota.</p>
+  <div id="preTabs"></div>
+  <div id="pre"></div>
+</section>
+
 <!-- Analisar -->
 <section class="page" data-page="analisar" hidden>
   <h2>Analisar mão</h2>
-  <p class="sub">Importe o histórico de mãos do GGPoker ou do PokerStars, ou digite uma mão, e veja a nota das suas decisões do flop em diante e, em torneio, do push/fold pré-flop.</p>
+  <p class="sub">Importe o histórico de mãos do GGPoker ou do PokerStars, ou digite uma mão, e veja a nota das suas decisões: pré-flop (cash 100bb e push/fold de torneio) e do flop em diante.</p>
   <div id="anTabs"></div>
   <div id="review"></div>
 </section>
@@ -749,11 +759,12 @@
   <a href="#/" data-route=""><i>⌂</i>Início</a>
   <a href="#/estudar" data-route="estudar"><i>▦</i>Estudar</a>
   <a href="#/treinar" data-route="treinar"><i>◎</i>Treinar</a>
-  <a href="#/pushfold" data-route="pushfold"><i>⇪</i>Push/fold</a>
+  <a href="#/preflop" data-route="preflop"><i>♣</i>Pré-flop</a>
   <button id="moreTab" onclick="$('#more').showModal()"><i>☰</i>Mais</button>
 </nav>
 
 <dialog id="more" class="sheet"><h3>Mais</h3><div class="sheet-links shortcuts" style="grid-template-columns:1fr;grid-auto-flow:row;grid-template-rows:none" onclick="if(event.target.closest('a'))$('#more').close()">
+  <a href="#/pushfold"><i class="ico-box">⇪</i><span><b>Push/fold</b><small>Stack curto: Nash e ICM</small></span></a>
   <a href="#/resolver"><i class="ico-box">⚙</i><span><b>Resolver</b><small>Resolva qualquer spot pós-flop</small></span></a>
   <a href="#/biblioteca"><i class="ico-box">❒</i><span><b>Biblioteca</b><small>Spots prontos e busca pelo flop</small></span></a>
   <a href="#/biblioteca/relatorios"><i class="ico-box">▤</i><span><b>Relatórios</b><small>Bet e check em cada flop</small></span></a>
@@ -769,6 +780,7 @@
   <tr><td><kbd>Esc</kbd></td><td>Estudar: limpar filtros e a mão selecionada</td></tr>
   <tr><td><kbd>Enter</kbd> <kbd>Espaço</kbd></td><td>Treinar: começar, próxima mão ou confirmar o mix</td></tr>
   <tr><td><kbd>1</kbd> <kbd>2</kbd></td><td>Push/fold: shove ou call · fold</td></tr>
+  <tr><td><kbd>1</kbd>…<kbd>3</kbd></td><td>Pré-flop: seguir a ação (Tabelas) ou responder (Treinar) · <kbd>←</kbd> volta</td></tr>
   <tr><td><kbd>?</kbd></td><td>Mostrar esta lista</td></tr>
 </table><form method="dialog"><button class="btn-primary">Fechar</button></form></dialog>
 
@@ -913,7 +925,7 @@ const subTabs = (base, items) => `<div class="tabs">${items.map(([k, l]) =>
   `<button class="${sub === k ? 'on' : ''}" onclick="location.hash='${base}${k ? '/' + k : ''}'">${l}</button>`).join('')}</div>`;
 function route() {
   const [page0, hist] = location.hash.replace(/^#\/?/, '').split('/');
-  const page = ['', 'resolver', 'estudar', 'treinar', 'pushfold', 'analisar', 'biblioteca', 'calculadoras'].includes(page0) ? page0 : '';
+  const page = ['', 'resolver', 'estudar', 'treinar', 'preflop', 'pushfold', 'analisar', 'biblioteca', 'calculadoras'].includes(page0) ? page0 : '';
   curPage = page;
   sub = page === 'estudar' ? '' : hist || '';
   document.querySelectorAll('[data-page]').forEach(s => {
@@ -922,7 +934,7 @@ function route() {
     if (!s.hidden) { void s.offsetWidth; s.classList.add('enter'); }
   });
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.route === page));
-  $('#moreTab').classList.toggle('on', ['resolver', 'analisar', 'biblioteca', 'calculadoras'].includes(page));
+  $('#moreTab').classList.toggle('on', ['resolver', 'pushfold', 'analisar', 'biblioteca', 'calculadoras'].includes(page));
   if (page === 'estudar') {
     history = hist ? hist.split('.').map(Number).filter(Number.isInteger) : [];
     load();
@@ -939,6 +951,10 @@ function route() {
   if (page === 'biblioteca') {
     $('#libTabs').innerHTML = subTabs('#/biblioteca', [['', 'Spots'], ['relatorios', 'Relatórios']]);
     if (sub === 'relatorios') reportsView(); else libraryView();
+  }
+  if (page === 'preflop') {
+    $('#preTabs').innerHTML = subTabs('#/preflop', [['', 'Tabelas'], ['treinar', 'Treinar']]);
+    preflopView();
   }
   if (page === 'pushfold') {
     $('#pfTabs').innerHTML = subTabs('#/pushfold', [['', 'Tabelas'], ['treinar', 'Treinar']]);
@@ -2367,6 +2383,16 @@ document.addEventListener('keydown', (e) => {
     if (!pfQuiz.answer && (e.key === '1' || e.key === '2')) return pfAnswer(e.key === '1');
     if (pfQuiz.answer && (e.key === 'Enter' || e.key === ' ') && !['BUTTON', 'A'].includes(e.target.tagName)) { e.preventDefault(); pfQuiz = null; return pfTrainView(); }
   }
+  if (curPage === 'preflop' && preSol) {
+    if (sub === 'treinar' && preQuiz) {
+      if (!preQuiz.answer && d != null && d < preQuiz.n.actions.length) return preAnswer(d);
+      if (preQuiz.answer && (e.key === 'Enter' || e.key === ' ') && !['BUTTON', 'A'].includes(e.target.tagName)) { e.preventDefault(); preQuiz = null; return preTrainView(); }
+    } else if (!sub) {
+      const n = preNode(preHist);
+      if (n && d != null && d < n.actions.length) return preAct(d);
+      if ((e.key === 'Backspace' || e.key === 'ArrowLeft') && preHist.length) { e.preventDefault(); return preBack(preHist.length - 1); }
+    }
+  }
   if (curPage === 'treinar' && sub === 'jogar') {
     if (d != null && prefs.mode !== 'freq' && trainer && !trainer.over && d < trainer.node.actions.length) return heroAct(d);
     // Enter/Espaço num botão focado já clicam nele; só trata quando o foco está fora.
@@ -2612,6 +2638,189 @@ async function pfTrainView() {
   el.innerHTML = html;
 }
 
+// ---------- pré-flop: cash 6-max 100bb ----------
+// Solução de deploy/preflop/solve.mjs (calculada no GitHub Actions, preflop.json). Cada nó: hist (ações até ali,
+// "BTN:R2.5"), player, actions (F, C, R<total>, A), strat e reach (‰ por mão da grade), ev (bb da mão inteira por ação),
+// ends (o que acontece se a ação encerra o pré-flop) e prob (chance de a mão chegar ao nó).
+const PRE_COMBOS = PF_HANDS.map(h => h.length === 2 ? 6 : h[2] === 's' ? 4 : 12);
+const PRE_KINDS = { all: 'Todas', rfi: 'Abrir (RFI)', open: 'Contra open', '3bet': 'Contra 3-bet', '4bet': 'Contra 4-bet' };
+let preSol = null, preHist = [], preSel = null, preQuiz = null;
+const prePrefs = store.get('gto-preflop', { seat: 'all', kind: 'all' });
+async function preLoad() {
+  if (preSol) return;
+  const j = await (await fetch('preflop.json')).json();
+  j.byKey = new Map(j.nodes.map(n => [n.hist.join(' '), n]));
+  preSol = j;
+}
+const preNode = (hist) => preSol.byKey.get(hist.join(' '));
+const preRaises = (hist) => hist.filter(x => /:[RA]/.test(x));
+const preKind = (hist) => ['rfi', 'open', '3bet'][preRaises(hist).length] || '4bet';
+const bbNum = (x) => num(x, 1).replace(',0', '');
+// Nome pelo nível da aposta: 1º raise = open, 2º = 3-bet, 3º = 4-bet.
+function preLabel(a, hist) {
+  if (a === 'F') return 'Fold';
+  if (a === 'C') return 'Call';
+  if (a === 'A') return 'All-in';
+  return ['Open', '3-bet', '4-bet', '5-bet'][preRaises(hist).length] + ' ' + bbNum(Number(a.slice(1)));
+}
+const preColors = (actions) => actionColors(actions.map(a => ({ kind: a === 'F' ? 'Fold' : a === 'C' ? 'Call' : a === 'A' ? 'Allin' : 'Raise' })));
+function preDesc(n) {
+  const r = preRaises(n.hist).map(x => x.split(':')[0]), kind = preKind(n.hist);
+  if (kind === 'rfi') return n.player + ' abre';
+  return n.player + ' vs ' + { open: 'open', '3bet': '3-bet', '4bet': r.length > 3 ? 'all-in' : '4-bet' }[kind] + ' do ' + r.at(-1);
+}
+// Texto do treino: o que aconteceu antes da sua vez.
+function preSituation(n) {
+  const acts = n.hist.map((x, i) => [x.split(':')[0], x.split(':')[1], i]).filter(([, a]) => a !== 'F');
+  if (!acts.length) return 'Todos foldaram até você no <b>' + n.player + '</b>.';
+  return acts.map(([s, a, i], j) => (s === n.player ? (j ? 'você' : 'Você') : (j ? 'o' : 'O') + ' <b>' + s + '</b>') + ' ' + preLabel(a, n.hist.slice(0, i)).toLowerCase().replace(/^call$/, 'pagou').replace(/^all-in$/, 'deu all-in').replace(/^(open|3-bet|4-bet|5-bet) (.+)$/, (m, k, v) => (k === 'open' ? 'abriu para ' : 'deu ' + k + ' para ') + v + ' bb')).join(', ') +
+    '. Sua vez no <b>' + n.player + '</b>.';
+}
+function preState(hist) {
+  const inv = [0, 0, 0, 0, 0.5, 1], acts = SEATS.map(() => []), folded = SEATS.map(() => false);
+  let bet = 1;
+  hist.forEach((x, i) => {
+    const [s, a] = x.split(':'), p = SEATS.indexOf(s);
+    acts[p].push({ i, a, label: preLabel(a, hist.slice(0, i)) });
+    if (a === 'F') folded[p] = true;
+    else if (a === 'C') inv[p] = bet;
+    else { bet = a === 'A' ? preSol.stack : Number(a.slice(1)); inv[p] = bet; }
+  });
+  return { inv, acts, folded, pot: inv.reduce((s, x) => s + x, 0) };
+}
+// Frequência de cada ação no range que chega (por combos) e EV médio de quem escolhe a ação.
+function preSummary(n) {
+  const f = n.actions.map(() => 0), e = n.actions.map(() => 0);
+  let all = 0;
+  n.reach.forEach((r, h) => {
+    const w = PRE_COMBOS[h] * r;
+    all += w;
+    n.strat[h].forEach((s, a) => { f[a] += w * s; e[a] += w * s * n.ev[h][a]; });
+  });
+  return { range: all / 1000 / 1326, freqs: f.map(x => all ? x / all / 1000 : 0), evs: e.map((x, a) => f[a] ? x / f[a] : 0) };
+}
+
+function preGrid(n, mark, click = true) {
+  const colors = preColors(n.actions);
+  return '<div class="grid">' + PF_HANDS.map((hand, k) => {
+    const r = n.reach[k] / 1000, live = r > 0.002;
+    return '<div class="cell ' + (live ? '' : 'dead') + ' ' + (mark === k ? 'sel' : '') + '"' + (click ? ' onclick="prePick(' + k + ')"' : '') + ' title="' + hand + '">' +
+      '<div class="fill" style="height:' + (100 * Math.min(1, r)) + '%;--d:' + ((k / 13 | 0) + k % 13) + '">' + (live ? mixBar(n.strat[k].map(x => x / 1000), colors) : '') + '</div><span class="lbl">' + hand + '</span></div>';
+  }).join('') + '</div><div class="legend"><span>Cores: mix de ações da mão</span><span>Altura: quanto da mão ainda está no range</span><span>EV em bb</span></div>';
+}
+// Linha de ação com as 6 cadeiras; na vez de quem decide, as ações viram botões (só no estudo).
+function preLine(hist, n, { hero = null, click = true } = {}) {
+  const st = preState(hist), cur = n ? SEATS.indexOf(n.player) : -1, sm = n && click ? preSummary(n) : null;
+  return '<div class="actionline">' + SEATS.map((s, p) => {
+    const chips = st.acts[p].map(x => click ? '<button onclick="preBack(' + x.i + ')" title="Voltar para esta decisão">' + x.label + '</button>' : '<div>' + x.label + '</div>').join('');
+    const now = p === cur ? (sm ? n.actions.map((a, i) => '<button onclick="preAct(' + i + ')"><b>' + preLabel(a, hist) + '</b> · ' + pct(sm.freqs[i]) + '</button>').join('') : '<div class="on">?</div>') : '';
+    return '<div class="al-col ' + (p === cur ? 'now' : st.folded[p] ? 'out' : '') + '"><header>' + (s === hero ? 'Você · ' : '') + s + '<span>' + bbNum(preSol.stack - st.inv[p]) + '</span></header>' +
+      (chips + now || '<div>&nbsp;</div>') + '</div>';
+  }).join('') + '</div>';
+}
+function preAct(i) { const n = preNode(preHist); preHist = [...preHist, n.player + ':' + n.actions[i]]; preflopView(); }
+function preBack(i) { preHist = preHist.slice(0, i); preflopView(); }
+function prePick(k) { preSel = preSel === k ? null : k; preflopView(); }
+// Spot pós-flop da Biblioteca com as mesmas cadeiras e o mesmo tipo de pote (cash 100bb).
+function preStudyLink(end, hist) {
+  const raises = preRaises(hist).length;
+  const name = Object.keys(TABLES).find(p => TABLES[p].depth === 100 && TABLES[p].oopSeat === end.oop && TABLES[p].ipSeat === end.ip &&
+    TABLES[p].pre.filter(x => x[1].startsWith('Raise')).length === raises);
+  return name ? ' <a href="javascript:libPreset=\'' + name + '\';location.hash=\'#/biblioteca\';void 0">Estudar o pós-flop: ' + name + ' →</a>' : '';
+}
+
+async function preflopView() {
+  if (sub === 'treinar') return preTrainView();
+  const el = $('#pre');
+  if (!preSol) {
+    el.innerHTML = '<div class="empty"><p>Carregando…</p></div>';
+    try { await preLoad(); } catch { el.innerHTML = '<div class="error">Não foi possível carregar a solução pré-flop.</div>'; return; }
+  }
+  const n = preNode(preHist);
+  if (!n) {
+    const parent = preNode(preHist.slice(0, -1)), a = preHist.at(-1).split(':')[1], end = parent?.ends[parent.actions.indexOf(a)], st = preState(preHist);
+    const msg = end?.win ? 'Todos desistiram: o <b>' + end.win + '</b> leva o pote de ' + bbNum(st.pot) + ' bb.'
+      : end ? '<b>' + end.oop + '</b> (fora de posição) e <b>' + end.ip + '</b> (em posição) vão ao flop. Pote ' + bbNum(st.pot) + ' bb, ' +
+        (end.ctx === 'allin' ? 'all-in.' : 'stack ' + bbNum(preSol.stack - Math.max(...st.inv)) + ' bb.') + (end.ctx === 'allin' ? '' : preStudyLink(end, preHist))
+      : 'Linha rara: aparece em menos de 0,05% das mãos e não foi guardada.';
+    el.innerHTML = preLine(preHist, null) + '<div class="panel"><p>' + msg + '</p><div class="row-inline"><button class="btn-primary" onclick="preBack(' + (preHist.length - 1) + ')">Voltar uma ação</button><button onclick="preBack(0)">Recomeçar</button></div></div>';
+    return;
+  }
+  const colors = preColors(n.actions), sm = preSummary(n), st = preState(preHist);
+  const names = n.actions.map(a => preLabel(a, preHist));
+  const sel = preSel != null && n.reach[preSel] > 2 ? preSel : null;
+  const detail = sel == null ? '<p class="pill">Clique numa mão da grade para ver a frequência e o EV de cada ação.</p>'
+    : '<h3>' + PF_HANDS[sel] + '</h3><div class="kv"><span>No range</span><span>' + pct(n.reach[sel] / 1000) + ' dos combos</span>' +
+      names.map((x, a) => '<span>' + x + '</span><span>' + pct(n.strat[sel][a] / 1000) + ' · EV ' + num(n.ev[sel][a]) + '</span>').join('') + '</div>' +
+      '<p class="hint">EV em bb da mão inteira, contando o que você já colocou no pote (fold do BB = −1).</p>';
+  const right = '<div class="overview"><span class="pill">Pote <b>' + bbNum(st.pot) + ' bb</b></span><span class="pill">Vez do <b>' + n.player + '</b></span>' +
+    '<span class="pill"><b>' + pct(sm.range) + '</b> das mãos</span></div>' +
+    '<div class="act-cards">' + n.actions.map((a, i) => '<button class="act-card" style="--c:' + colors[i] + '" onclick="preAct(' + i + ')">' + (i < 9 ? '<kbd>' + (i + 1) + '</kbd>' : '') +
+      '<b>' + names[i] + '</b><strong data-count="' + sm.freqs[i] + '" data-fmt="pct">' + pct(sm.freqs[i]) + '</strong><small>' + pct(sm.range * sm.freqs[i]) + ' das mãos<br>EV ' + num(sm.evs[i]) + '</small></button>').join('') + '</div>' +
+    '<div class="summary">' + mixBar(sm.freqs, colors) + '</div><div class="detail">' + detail + '</div>';
+  el.innerHTML = preLine(preHist, n) + '<div class="study-body"><div><div class="range-head"><b>' + preDesc(n) + '</b>' +
+    (preHist.length ? '<button class="mini-btn" onclick="preBack(0)">Recomeçar</button>' : '') + '</div>' + preGrid(n, sel) + '</div><div class="study-right">' + right + '</div></div>' +
+    '<p class="hint">Cash 6-max, 100bb, sem rake. Clique numa ação (no topo ou nos cartões) para seguir a linha e numa ação já feita para voltar. ' +
+    'Modelo simplificado: sem limp, só um jogador paga em cada nível de aposta, e o pós-flop é estimado pela equity com ajuste de posição e de jogabilidade da mão.</p>';
+}
+
+// Treino: sorteia um nó (pela chance de acontecer) e uma mão do range de quem decide.
+function setPre(key, value) { prePrefs[key] = value; store.set('gto-preflop', prePrefs); preQuiz = null; preTrainView(); }
+function preNewQuiz() {
+  const ok = (n) => (prePrefs.seat === 'all' || n.player === prePrefs.seat) && (prePrefs.kind === 'all' || preKind(n.hist) === prePrefs.kind);
+  const pool = preSol.nodes.filter(ok);
+  const n = weightedPick(pool.length ? pool : preSol.nodes, x => x.prob);
+  const k = weightedPick(PF_HANDS.map((_, i) => i), i => PRE_COMBOS[i] * n.reach[i]);
+  const h = PF_HANDS[k], suits = 'cdhs', s1 = suits[Math.floor(Math.random() * 4)];
+  let s2 = suits[Math.floor(Math.random() * 3)];
+  if (h[2] === 's') s2 = s1; else if (s2 === s1) s2 = 's';
+  preQuiz = { n, k, combo: h[0] + s1 + h[1] + s2, answer: null };
+}
+function preAnswer(i) {
+  const q = preQuiz;
+  if (!q || q.answer) return;
+  const s = q.n.strat[q.k].map(x => x / 1000), ev = q.n.ev[q.k];
+  const best = s.indexOf(Math.max(...s)), loss = Math.max(0, Math.max(...ev) - ev[i]);
+  const g = i === best ? 'best' : s[i] >= 0.05 ? 'correct' : loss < 0.1 ? 'inacc' : loss < 0.5 ? 'mistake' : 'blunder';
+  q.answer = { i, g, loss };
+  handLog = [...handLog, { t: Date.now(), spot: 'Pré-flop 100bb · ' + preDesc(q.n), hero: q.n.player, combo: q.combo, villain: '', grades: [g], ev: loss }].slice(-500);
+  store.set('gto-treino-historico', handLog);
+  preTrainView();
+}
+async function preTrainView() {
+  const el = $('#pre');
+  if (!preSol) {
+    el.innerHTML = '<div class="empty"><p>Carregando…</p></div>';
+    try { await preLoad(); } catch { el.innerHTML = '<div class="error">Não foi possível carregar a solução pré-flop.</div>'; return; }
+  }
+  if (!preQuiz) preNewQuiz();
+  const q = preQuiz, n = q.n, names = n.actions.map(a => preLabel(a, n.hist)), colors = preColors(n.actions);
+  const mine = handLog.filter(x => x.spot.startsWith('Pré-flop 100bb'));
+  const st = summarize(mine.filter(x => x.t >= sessionStart)), all = summarize(mine);
+  let html = '<div class="trainer"><div class="panel table">' + preLine(n.hist, n, { hero: n.player, click: false }) +
+    '<div class="pill">Cash 6-max · 100bb · pote ' + bbNum(preState(n.hist).pot) + ' bb</div>' +
+    '<p style="margin:16px 0 6px">' + preSituation(n) + '</p><div class="cards">' + comboCards(q.combo, true, q.answer ? '' : 'deal') + '</div>' +
+    '<div class="actions" style="justify-content:center;margin-top:14px">' + n.actions.map((a, i) =>
+      '<button style="--c:' + colors[i] + '" onclick="preAnswer(' + i + ')" ' + (q.answer ? 'disabled' : '') + '><kbd>' + (i + 1) + '</kbd>' + names[i] + '</button>').join('') + '</div>';
+  if (q.answer) {
+    const a = q.answer, [, label, cls] = gradeOf(a.g);
+    html += '<div class="feedback"><div class="grade ' + cls + '">' + label + (a.loss > 0.005 ? ' · −' + num(a.loss) + ' bb' : '') + '</div>' +
+      '<div class="kv">' + names.map((x, i) => '<span>' + (i === a.i ? '<b>' + x + '</b> (você)' : x) + '</span><span>' + pct(n.strat[q.k][i] / 1000) + ' · EV ' + num(n.ev[q.k][i]) + '</span>').join('') + '</div>' +
+      '<div style="margin-top:10px">' + preGrid(n, q.k, false) + '</div></div>' +
+      '<button class="btn-primary" style="margin-top:12px" onclick="preQuiz=null;preTrainView()">Próxima mão<kbd>Enter</kbd></button>';
+  }
+  const seatOpt = '<select onchange="setPre(\'seat\', this.value)"><option value="all">Todas</option>' + SEATS.map(s => '<option ' + (prePrefs.seat === s ? 'selected' : '') + '>' + s + '</option>').join('') + '</select>';
+  html += '</div><div class="side"><div class="panel"><h4>Treino</h4><label>Sua posição ' + seatOpt + '</label>' +
+    '<label>Situação</label><div class="seg wrap">' + Object.entries(PRE_KINDS).map(([k, l]) => '<button class="' + (prePrefs.kind === k ? 'on' : '') + '" onclick="setPre(\'kind\', \'' + k + '\')">' + l + '</button>').join('') + '</div>' +
+    '<p class="hint">As situações aparecem na proporção em que acontecem na mesa: abrir e defender o BB são as mais comuns.</p></div>' +
+    '<div class="panel"><h4>Resultados</h4><div class="stats three"><span></span><span><b>Sessão</b></span><span><b>Geral</b></span>' +
+    '<span>Mãos</span><span>' + st.hands + '</span><span>' + all.hands + '</span>' +
+    '<span>Acerto</span><span>' + (st.decisions ? pct(st.good / st.decisions) : '—') + '</span><span>' + (all.decisions ? pct(all.good / all.decisions) : '—') + '</span>' +
+    '<span>EV perdido</span><span>' + num(st.evLost) + ' bb</span><span>' + num(all.evLost) + ' bb</span></div>' +
+    '<p class="hint">Melhor: a ação mais usada pela solução. Correta: a mão usa a ação em pelo menos 5% das vezes. Errando, a nota depende do EV perdido (imprecisa &lt; 0,1 bb, erro &lt; 0,5 bb).</p></div></div></div>';
+  el.innerHTML = html;
+}
+
 // ---------- sincronização entre aparelhos ----------
 // Um código aleatório liga os aparelhos, sem login. O Supabase guarda os dados pelo hash do código
 // (deploy/supabase/sync.sql). Histórico e resultados se juntam; os drills ficam com a versão mais nova.
@@ -2772,6 +2981,7 @@ const ICON_LINKS = {
   jogar: ['#/treinar/jogar', '◎', 'Jogar mãos', 'Mãos contra o GTO, com nota em cada decisão'],
   construtor: ['#/treinar/construtor', '▧', 'Construtor de ranges', 'Pinte o range e compare com o GTO'],
   drills: ['#/treinar/drills', '☰', 'Drills', 'Séries de mãos prontas e as suas'],
+  preflop: ['#/preflop/treinar', '♣', 'Pré-flop', 'Abrir, 3-bet e 4-bet em cash 100bb'],
   pushfold: ['#/pushfold/treinar', '⇪', 'Push/fold', 'Shove ou fold com stack curto'],
   historico: ['#/treinar/historico', '↺', 'Histórico', 'Mãos jogadas e resultados'],
   calculadoras: ['#/calculadoras', '∑', 'Calculadoras', 'Equity e ICM'],
@@ -2780,16 +2990,16 @@ const iconLink = ([href, ico, title, desc]) => '<a href="' + href + '"><i class=
 
 function trainHub() {
   $('#trainer').innerHTML = '<h2>Treinar</h2><p class="sub">Jogue contra a estratégia GTO, monte ranges e acompanhe a sua evolução.</p>' +
-    '<div class="hub">' + ['jogar', 'construtor', 'drills', 'pushfold', 'historico', 'calculadoras'].map(k => iconLink(ICON_LINKS[k])).join('') + '</div>' +
+    '<div class="hub">' + ['jogar', 'preflop', 'construtor', 'drills', 'pushfold', 'historico', 'calculadoras'].map(k => iconLink(ICON_LINKS[k])).join('') + '</div>' +
     '<div class="panel"><div class="card-head"><h3>Estatísticas dos treinos</h3><a href="#/treinar/historico" title="Ver histórico">›</a></div>' + statsBlock(summarize(handLog)) + '</div>';
 }
 
 let histFilter = 'all';
-const histKind = (x) => x.spot.startsWith('Push/fold') ? 'pf' : 'train';
+const histKind = (x) => x.spot.startsWith('Push/fold') ? 'pf' : x.spot.startsWith('Pré-flop') ? 'pre' : 'train';
 function historyView() {
   const hands = handLog.filter(x => histFilter === 'all' || histKind(x) === histFilter);
   const rows = hands.slice(-100).reverse();
-  const seg = '<div class="seg hist-filter">' + [['all', 'Todos'], ['train', 'Treino'], ['pf', 'Push/fold']].map(([k, l]) =>
+  const seg = '<div class="seg hist-filter">' + [['all', 'Todos'], ['train', 'Treino'], ['pre', 'Pré-flop'], ['pf', 'Push/fold']].map(([k, l]) =>
     '<button class="' + (histFilter === k ? 'on' : '') + '" onclick="histFilter=\'' + k + '\';historyView()">' + l + '</button>').join('') + '</div>';
   $('#trainer').innerHTML = crumb('Histórico') + seg + '<div class="panel">' + statsBlock(summarize(hands)) + '</div>' +
     (hands.length ? '<div class="evo-wrap">' + evolutionPanel(hands) + sessionsPanel(hands) + '</div>' : '') +
@@ -3462,11 +3672,13 @@ async function hhAnalyzeAll() {
     const preTodo = hhHands.filter(hhPreTodo);
     if (preTodo.length) {
       try { await pfLoad(); } catch { preTodo.length = 0; }
+      try { await preLoad(); } catch {}
       for (const [i, h] of preTodo.entries()) {
-        hhProgress = 'Calculando o push/fold pré-flop… ' + (i + 1) + '/' + preTodo.length;
+        hhProgress = 'Analisando o pré-flop… ' + (i + 1) + '/' + preTodo.length;
         if (curPage === 'analisar' && !sub) $('#hhProgress') && ($('#hhProgress').textContent = hhProgress);
         await new Promise(r => setTimeout(r, 0));
-        hhPreRes[h.id] = hhPreGrade(h);
+        const g = hhPreGrade(h);
+        if (g !== undefined) hhPreRes[h.id] = g;
       }
       hhSave();
       if (curPage === 'analisar' && !sub) hhView();
@@ -3557,19 +3769,19 @@ function hhView() {
       '<div class="panel"><h3 style="margin-top:0">Como baixar do GGPoker</h3><ol class="log" style="font-size:13px;line-height:1.7">' +
       '<li>No PokerCraft (app ou site do GGPoker), abra as sessões ou torneios.</li><li>Escolha o período e toque em baixar histórico de mãos (vem um .zip).</li>' +
       '<li>Arraste o .zip aqui. Não precisa descompactar.</li></ol>' +
-      '<p class="hint">O arquivo é lido só neste aparelho; nada é enviado. São analisadas as mãos em que você viu o flop contra um jogador, em pote simples ou 3-bet, que caem num spot da Biblioteca, e, em torneio com até 20 bb efetivos, as decisões de push/fold pré-flop. Revisar mãos depois de jogar é estudo; usar durante a partida é proibido.</p></div></div>';
+      '<p class="hint">O arquivo é lido só neste aparelho; nada é enviado. São analisadas as mãos em que você viu o flop contra um jogador, em pote simples ou 3-bet, que caem num spot da Biblioteca, as decisões pré-flop em cash 6-max com cerca de 100bb e, em torneio com até 20 bb efetivos, as de push/fold. Revisar mãos depois de jogar é estudo; usar durante a partida é proibido.</p></div></div>';
     return;
   }
   const res = (h) => hhResults[h.id], preOf = (h) => hhPreRes[h.id]?.g ? hhPreRes[h.id] : null;
   const sawFlop = hhHands.filter(h => h.situation.type !== 'nopf');
   const analyzed = hhHands.filter(h => res(h)?.status === 'ok' || preOf(h));
-  const decs = analyzed.flatMap(h => [preOf(h), ...(res(h)?.status === 'ok' ? res(h).decisions : [])].filter(d => d?.g));
+  const decs = analyzed.flatMap(h => [...(preOf(h)?.cash ? preOf(h).steps : [preOf(h)]), ...(res(h)?.status === 'ok' ? res(h).decisions : [])].filter(d => d?.g));
   const s = { hands: analyzed.length, decisions: decs.length, good: decs.filter(d => d.g === 'best' || d.g === 'correct').length,
     grades: decs.reduce((m, d) => (m[d.g] = (m[d.g] || 0) + 1, m), {}), evLost: decs.reduce((x, d) => x + d.loss, 0) };
   const items = hhLeakItems();
   const leakIds = hhLeak && new Set(items.filter(x => x.dev && x[hhLeak.dim] === hhLeak.key).map(x => x.h.id));
   const filters = { all: ['Todas', () => true], flop: ['Viu o flop', h => h.situation.type !== 'nopf'], ok: ['Analisadas', h => res(h)?.status === 'ok' || preOf(h)],
-    pre: ['Push/fold', h => preOf(h)],
+    pre: ['Pré-flop', h => preOf(h)],
     err: ['Com erros', h => [preOf(h), ...(res(h)?.decisions || [])].some(d => d?.g === 'mistake' || d?.g === 'blunder')], out: ['Fora da Biblioteca', h => res(h)?.status === 'noflop'],
     ...(leakIds ? { leak: ['Leak: ' + esc(hhLeak.key), h => leakIds.has(h.id)] } : {}) };
   const list = hhHands.filter((filters[hhFilter] || filters.all)[1]).slice().reverse();
@@ -3578,12 +3790,12 @@ function hhView() {
   const cardsSmall = (cs) => '<span class="cards mini">' + cs.map(c => cardEl(c)).join('') + '</span>';
   const dot = (street, g) => '<i class="dot ' + gradeOf(g)[2] + '" title="' + street + ': ' + gradeOf(g)[1] + '"></i>';
   const statusOf = (h) => {
-    const r = res(h), p = hhPreRes[h.id], pre = p?.g ? dot('Pré-flop', p.g) : '';
+    const r = res(h), p = hhPreRes[h.id], pre = p?.cash ? p.steps.filter(x => x.g).map(x => dot('Pré-flop', x.g)).join('') : p?.g ? dot('Pré-flop', p.g) : '';
     if (r?.status === 'ok') return (pre + r.decisions.filter(d => d.g).map(d => dot(d.street, d.g)).join('')) || '—';
     if (pre && !hhEligible(h)) return pre;
     if (r?.status === 'noflop') return pre + '<small>flop fora da Biblioteca</small>';
     if ((hhEligible(h) && !r) || hhPreTodo(h)) return pre + '<small>na fila</small>';
-    return pre + '<small>' + (r?.status === 'unsup' ? 'sem spot parecido' : p?.out ? 'fora do modelo push/fold' : HH_TYPE[h.situation.type]) + '</small>';
+    return pre + '<small>' + (r?.status === 'unsup' ? 'sem spot parecido' : p?.out ? 'fora do modelo pré-flop' : HH_TYPE[h.situation.type]) + '</small>';
   };
   const lossOf = (h) => (res(h)?.ev || 0) + (preOf(h)?.loss || 0);
   const rows = list.slice(0, 400).map(h => '<tr class="' + (h.id === hhSel ? 'on' : '') + '" onclick="hhSel=\'' + h.id + '\';hhView()"><td><small>' + h.date.slice(5, 16) + '</small></td>' +
@@ -3620,12 +3832,12 @@ function hhDetail(h) {
     return '<div class="hh-street"><b>' + st[0].toUpperCase() + st.slice(1) + '</b>' + '<span class="cards mini">' + cards.map(c => cardEl(c)).join('') + '</span>' +
       '<span>' + (acts.map(a => (a.who === 'hero' ? '<b>Você</b>' : a.pos) + ' ' + hhActLabel(a)).join(' · ') || '—') + '</span></div>';
   }).join('');
-  const p = hhPreRes[h.id], preStep = hhPreStep(h);
+  const p = hhPreRes[h.id], preSteps = hhPreSteps(h);
   const result = 'Resultado da mão: <b class="' + (h.net >= 0 ? 'g-best' : 'g-blunder') + '">' + (h.net >= 0 ? '+' : '') + num(h.net, 1) + ' bb</b>';
   let analysis = '';
   if (r?.status === 'ok') {
     const nCards = { Flop: 3, Turn: 4, River: 5 };
-    const ds = [...(preStep ? [preStep] : []), ...r.decisions.map(d => ({ ...d, label: d.real, board: h.board.slice(0, nCards[d.street]),
+    const ds = [...preSteps, ...r.decisions.map(d => ({ ...d, label: d.real, board: h.board.slice(0, nCards[d.street]),
       note: d.g ? (d.off ? 'No spot: ' + d.action + ' (tamanho mais parecido).' : '') : 'Sem nota: a sua mão já não está na linha do GTO neste ponto.',
       link: 'javascript:hhOpenStudy(\'' + h.id + '\', [' + d.at.join(',') + '])' }))];
     analysis = '<h4 style="margin-top:16px">' + r.preset + '</h4>' + (ds.length ? handSummary(ds, { result }) : '<p class="hint">Nenhuma decisão sua no flop.</p>') +
@@ -3641,9 +3853,11 @@ function hhDetail(h) {
   } else if (r?.status === 'unsup') analysis = '<p class="hint">Não há spot parecido na Biblioteca para esta situação.</p>';
   else if (r?.status === 'erro') analysis = '<p class="error">' + r.notes.join(' ') + '</p>';
   else analysis = '<p class="hint">Na fila para análise.</p>';
-  if (r?.status !== 'ok' && preStep) analysis = handSummary([preStep], { result }) + (hhEligible(h) ? analysis : '');
+  if (r?.status !== 'ok' && preSteps.length) analysis = handSummary(preSteps, { result }) + (hhEligible(h) ? analysis : '');
   if (p?.out) analysis = '<p class="hint">Pré-flop: ' + p.out + '.</p>' + analysis;
-  if (preStep) analysis += '<div id="hhPfGrid" data-id="' + h.id + '"></div>';
+  if (preSteps.length && !p?.cash) analysis += '<div id="hhPfGrid" data-id="' + h.id + '"></div>';
+  const lastPre = p?.cash && preSol && preNode(p.steps.at(-1).hist);
+  if (lastPre) analysis += '<div class="range-head" style="margin-top:14px"><b>' + preDesc(lastPre) + '</b><span class="pill">cash 6-max · 100bb</span></div>' + preGrid(lastPre, p.k, false);
   const eff = h.eff || p?.eff;
   return '<div class="card-head"><h3>' + (h.tour ? 'Torneio' : 'Cash') + ' · ' + h.players + ' jogadores</h3><small class="pill">' + h.site + ' · ' + h.date + '</small></div>' +
     '<div class="rv-table"><div><small>Suas cartas</small><div class="cards">' + [h.cards.slice(0, 2), h.cards.slice(2)].map(c => cardEl(c, true)).join('') + '</div></div>' +
@@ -3657,7 +3871,7 @@ function hhDetail(h) {
 // Torneio com stack efetivo até 20 bb: todos foldaram até você (shove ou fold) ou alguém deu all-in e os outros
 // foldaram (call ou fold). Mesmo modelo e mesma nota do Push/fold: Nash em fichas com os stacks reais da mão;
 // o total de antes vira o "ante do BB" do modelo.
-const hhPreTodo = (h) => !(h.id in hhPreRes) && !!hhPreSpot(h);
+const hhPreTodo = (h) => !(h.id in hhPreRes) && (!!hhPreSpot(h) || hhCashOk(h));
 function hhPreSpot(h) {
   if (!h.tour || !h.stacks?.length) return null;
   const order = [...(HH_POS[h.players - 2] || []), 'SB', 'BB'], hero = order.indexOf(h.heroPos);
@@ -3683,6 +3897,7 @@ function hhPreSpot(h) {
 }
 // Mesma nota do treino (pfAnswer): melhor = ação do Nash; correta = mão em mix; senão pelo EV perdido.
 function hhPreGrade(h) {
+  if (!h.tour) return hhCashGrade(h);
   const p = hhPreSpot(h);
   if (!p || p.out) return p;
   const r = pfRun(p.s), c = p.mode === 'call' ? r.callers.find(x => x.pos === p.heroPf) : null;
@@ -3701,6 +3916,17 @@ function hhPreStep(h) {
     note: (p.mode === 'push' ? 'Todos foldaram até você' : 'All-in do ' + p.who + ' e os outros foldaram') + '. Nash em fichas: ' + go.toLowerCase() + ' com ' + PF_HANDS[p.k] +
       ' em ' + pct(p.freq) + ' das vezes; EV do ' + go.toLowerCase() + ' contra o fold: ' + sign(p.ev) + ' bb.' };
 }
+// Lista de passos pré-flop da mão; em cash carrega a solução na primeira vez e redesenha.
+function hhPreSteps(h) {
+  const p = hhPreRes[h.id];
+  if (p?.cash) {
+    if (preSol) return hhCashSteps(p);
+    preLoad().then(() => curPage === 'analisar' && hhSel === h.id && hhView()).catch(() => {});
+    return [];
+  }
+  const s = hhPreStep(h);
+  return s ? [s] : [];
+}
 // Grade do Nash com a mão marcada; recalculada ao abrir (fica no cache do Push/fold).
 async function hhPreGrid() {
   const el = $('#hhPfGrid'), p = el && hhPreRes[el.dataset.id];
@@ -3718,6 +3944,64 @@ async function hhPreGrid() {
     '<p class="hint">Stacks no modelo (bb): ' + order.map((x, j) => x + ' ' + num(p.s.stacks[j], 1)).join(' · ') + '. Antes: ' + num(p.s.ante) + ' bb, no modelo pagos pelo BB. Como na aba Push/fold, só o primeiro a pagar entra no pote.</p>';
 }
 
+// ---------- importar histórico: pré-flop de cash 100bb ----------
+// Cash com 4 a 6 jogadores e você com 60 a 150 bb: as ações reais seguem a árvore da aba Pré-flop (raise de tamanho
+// mais parecido; cadeiras vazias contam como fold antes do UTG) e cada decisão sua recebe a nota do treino.
+function hhCashOk(h) {
+  if (h.tour || h.players < 4 || h.players > 6 || !h.stacks?.length) return false;
+  const order = [...HH_POS[h.players - 2], 'SB', 'BB'], st = h.stacks[order.indexOf(h.heroPos)];
+  return st >= 60 && st <= 150;
+}
+const preAct2 = (a) => a === 'F' ? { kind: 'Fold' } : a === 'C' ? { kind: 'Call' } : a === 'A' ? { kind: 'Allin' } : { kind: 'Raise', amount: Number(a.slice(1)) };
+function hhCashGrade(h) {
+  if (!preSol) return undefined;   // solução ainda não carregada: tenta de novo na próxima análise
+  if (!hhCashOk(h)) return null;
+  const [c1, c2] = [h.cards.slice(0, 2), h.cards.slice(2)].map(parseCard);
+  const hi = Math.max(c1 >> 2, c2 >> 2), lo = Math.min(c1 >> 2, c2 >> 2), row = 12 - hi, col = 12 - lo;
+  const k = hi === lo ? row * 13 + row : (c1 & 3) === (c2 & 3) ? row * 13 + col : col * 13 + row;
+  let hist = SEATS.slice(0, 6 - h.players).map(s => s + ':F'), out = null;
+  const steps = [];
+  for (const a of h.pre) {
+    const n = preNode(hist);
+    if (!n || n.player !== a.pos) break;   // fim do pré-flop, linha rara ou ordem fora do modelo
+    let code = null;
+    if (a.kind === 'Fold') code = 'F';
+    else if (a.kind === 'Call') code = n.actions.includes('C') ? 'C' : null;
+    else if (a.kind === 'Raise') {
+      const size = (x) => x === 'A' ? preSol.stack : Number(x.slice(1));
+      const ups = n.actions.filter(x => x !== 'F' && x !== 'C');
+      code = a.allin && ups.includes('A') ? 'A' : ups.reduce((b, x) => b == null || Math.abs(size(x) - a.amount) < Math.abs(size(b) - a.amount) ? x : b, null);
+    }
+    if (!code) {
+      if (a.pos === h.heroPos || !steps.length) out = (a.kind === 'Call' && !preRaises(hist).length ? 'limp' : hhActLabel(a)) + ' do ' + a.pos + ', fora do modelo do pré-flop (sem limp e só um call por aposta)';
+      break;
+    }
+    if (a.pos === h.heroPos) {
+      const i = n.actions.indexOf(code), s = n.strat[k].map(x => x / 1000), ev = n.ev[k];
+      const best = s.indexOf(Math.max(...s)), loss = Math.max(0, Math.max(...ev) - ev[i]);
+      const g = n.reach[k] < 5 ? null : i === best ? 'best' : s[i] >= 0.05 ? 'correct' : loss < 0.1 ? 'inacc' : loss < 0.5 ? 'mistake' : 'blunder';
+      const real = hhActLabel(a), label = preLabel(code, hist);
+      steps.push({ hist, i, g, loss: g ? loss : 0, label: label + (a.kind === 'Raise' && Math.abs(Number(code.slice(1)) - a.amount) > 0.3 && code !== 'A' ? ' (você: ' + real + ')' : ''), desc: preDesc(n) });
+    }
+    hist = [...hist, n.player + ':' + code];
+  }
+  const graded = steps.filter(s => s.g);
+  if (!graded.length) return out ? { out } : null;
+  const worst = graded.reduce((w, s) => GRADES.findIndex(x => x[0] === s.g) > GRADES.findIndex(x => x[0] === w.g) ? s : w);
+  return { cash: true, k, steps, g: worst.g, loss: graded.reduce((x, s) => x + s.loss, 0), freq: 0, mode: 'cash', out };
+}
+// Passos "Pré-flop" do resumo da mão (cash: um por decisão sua).
+function hhCashSteps(p) {
+  return p.steps.map(s => {
+    const n = preNode(s.hist);
+    if (!n) return null;
+    const st = preState(s.hist);
+    return { street: 'Pré-flop', board: [], pot: st.pot, label: s.label, g: s.g, loss: s.loss, actions: n.actions.map(preAct2), chosen: s.i,
+      freqs: n.strat[p.k].map(x => x / 1000), evs: n.ev[p.k], note: s.g ? s.desc + '. Solução de cash 6-max 100bb (aba Pré-flop).' : s.desc + ': a sua mão quase não está no range da solução aqui, sem nota.',
+      linkText: 'Ver na aba Pré-flop', link: 'javascript:preHist=' + JSON.stringify(s.hist).replace(/"/g, '\'') + ';preSel=' + p.k + ';location.hash=\'#/preflop\';void 0' };
+  }).filter(Boolean);
+}
+
 // ---------- importar histórico: relatório de leaks ----------
 // Desvio = decisão com nota (pré ou pós-flop) que não foi a melhor jogada nem um mix correto. Os desvios se agrupam
 // por tipo, street, posição, OOP/IP ou situação, do maior EV perdido para o menor; clicar filtra a lista de mãos.
@@ -3730,7 +4014,14 @@ function hhLeakItems() {
   const out = [], dev = (g) => g !== 'best' && g !== 'correct';
   for (const h of hhHands) {
     const p = hhPreRes[h.id], r = hhResults[h.id];
-    if (p?.g) {
+    if (p?.cash) for (const st of p.steps) {
+      const n = st.g && preSol && preNode(st.hist);
+      if (!n) continue;
+      const kind = (a) => preAct2(a).kind, mine = kind(n.actions[st.i]), gto = kind(n.actions[n.strat[p.k].indexOf(Math.max(...n.strat[p.k]))]);
+      out.push({ h, loss: st.loss, dev: dev(st.g), want: 'pre-' + gto, type: (mine === gto ? ACTION_NAME[mine] + ' com tamanho diferente' : ACTION_NAME[mine] + ' quando o GTO ' + HH_GTO_VERB[gto]) + ' (pré-flop)',
+        street: 'Pré-flop', pos: h.heroPos, role: null, preset: 'Pré-flop 100bb · ' + st.desc.replace(h.heroPos + ' ', '') });
+    }
+    else if (p?.g) {
       const go = p.mode === 'push' ? 'Shove' : 'Call';
       out.push({ h, loss: p.loss, dev: dev(p.g), want: p.mode + (p.freq >= 0.5), type: p.go ? go + ' fora do range Nash' : 'Fold com mão de ' + go.toLowerCase(),
         street: 'Pré-flop', pos: h.heroPos, role: null, preset: 'Push/fold · ' + (p.mode === 'push' ? 'shove' : 'call de all-in') });
@@ -3939,7 +4230,7 @@ function handSummary(ds, { result = '', extra = '' } = {}) {
       mixPick(d.freqs, colors, d.chosen) +
       '<small>' + d.actions.map((a, i) => (i === bestA ? '<b>' : '') + actionLabel(a) + ' ' + pct(d.freqs[i]) + ' · EV ' + num(d.evs[i]) + (i === bestA ? '</b>' : '')).join(' &nbsp;|&nbsp; ') + '</small>' +
       (d.rng != null ? '<small>RNG ' + d.rng + ' pedia ' + actionLabel(d.actions[d.rngA]) + '.</small>' : '') +
-      (d.note ? '<small>' + d.note + '</small>' : '') + (d.link ? '<small><a href="' + d.link + '">Ver este ponto no Estudar</a></small>' : '') + '</li>';
+      (d.note ? '<small>' + d.note + '</small>' : '') + (d.link ? '<small><a href="' + d.link + '">' + (d.linkText || 'Ver este ponto no Estudar') + '</a></small>' : '') + '</li>';
   };
   return '<div class="hand-sum"><div class="sum-head"><div><small>Resumo da mão</small><div class="grade ' + vcls + '" style="font-size:20px">' + verdict + '</div>' + (result ? '<div class="sum-result">' + result + '</div>' : '') + '</div>' +
     '<div class="sum-nums"><div><small>Decisões</small><b>' + graded.length + '</b></div><div><small>Acerto</small><b>' + (graded.length ? pct(good / graded.length) : '—') + '</b></div>' +

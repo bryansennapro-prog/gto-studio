@@ -29,6 +29,8 @@ if (-not $html.Contains($marker)) { throw "Marcador '$marker' não encontrado em
 foreach ($f in 'worker.js', 'sw.js', 'manifest.json', 'icon.svg') { Copy-Item "$project\static\$f" $dist }
 # Tabela de equity do Push/fold (gerada por: node deploy/pushfold/equity.mjs pushfold/equity.bin)
 if (Test-Path "$project\pushfold\equity.bin") { Copy-Item "$project\pushfold\equity.bin" "$dist\pushfold-equity.bin" }
+# Solução pré-flop de cash 100bb (gerada por: node deploy/preflop/solve.mjs pushfold/equity.bin preflop/preflop.json)
+if (Test-Path "$project\preflop\preflop.json") { Copy-Item "$project\preflop\preflop.json" "$dist\preflop.json" }
 # Spots já resolvidos (gerados por: cargo run --release --bin library -- deploy/library/spots.json library)
 if (Test-Path "$project\library\index.json") { Copy-Item "$project\library" "$dist\library" -Recurse }
 
