@@ -1,0 +1,134 @@
+# Solver pré-flop de cash 6-max 100bb com o valor pós-flop medido pelo solver (deploy/preflop/).
+# Cada execução é um ciclo:
+#   1. resolve o pré-flop com a medição anterior e lista as linhas que chegam ao flop;
+#   2. resolve o pós-flop de cada linha em 24 flops representativos, dividido em até 20 máquinas;
+#   3. junta a realização de equity medida, resolve o pré-flop de novo e guarda o estado no cache.
+# Se a medição ainda mudou, dispara o próximo ciclo; quando estabiliza (ou acabam os ciclos), dispara a
+# publicação do site, que usa o último estado. Para começar: Actions > Pré-flop (solver) > Run workflow.
+name: Pré-flop (solver)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ciclos:
+        description: Ciclos que ainda podem rodar
+        default: '6'
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: preflop
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: never
+
+jobs:
+  plano:
+    runs-on: ubuntu-latest
+    outputs:
+      partes: ${{ steps.p.outputs.partes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: pushfold
+          key: pushfold-${{ hashFiles('src/bin/equity_table.rs') }}
+      - run: test -f pushfold/equity.bin || cargo run --release --bin equity_table -- pushfold/equity.bin
+      - uses: actions/cache/restore@v4
+        with:
+          path: preflop-estado
+          key: preflop-estado-${{ github.run_id }}
+          restore-keys: preflop-estado-
+      - id: p
+        run: |
+          estado=; test -f preflop-estado/estado.json && estado=preflop-estado/estado.json
+          node deploy/preflop/solve.mjs pushfold/equity.bin trabalho/preflop.json 1500 $estado
+          echo "partes=$(node deploy/preflop/ev.mjs plano trabalho/preflop.json trabalho 24 20)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trabalho
+          path: trabalho
+
+  ev:
+    needs: plano
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: ${{ fromJson(needs.plano.outputs.partes) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-native-${{ hashFiles('Cargo.lock') }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: trabalho
+          path: trabalho
+      - run: cargo run --release --bin preflop_ev -- trabalho/tarefas-${{ matrix.parte }}.json ev-${{ matrix.parte }}.json
+        env:
+          PREFLOP_EV_DEADLINE_MIN: 320
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ev-${{ matrix.parte }}
+          path: ev-${{ matrix.parte }}.json
+
+  juntar:
+    needs: [plano, ev]
+    if: ${{ !cancelled() && needs.plano.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: pushfold
+          key: pushfold-${{ hashFiles('src/bin/equity_table.rs') }}
+      - uses: actions/cache/restore@v4
+        with:
+          path: preflop-estado
+          key: preflop-estado-${{ github.run_id }}
+          restore-keys: preflop-estado-
+      - uses: actions/download-artifact@v4
+        with:
+          name: trabalho
+          path: trabalho
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ev-*
+          path: resultados
+          merge-multiple: true
+      - name: Junta a medição e resolve o pré-flop
+        run: |
+          mkdir -p preflop-estado
+          anterior=-
+          if [ -f preflop-estado/estado.json ]; then cp preflop-estado/estado.json anterior.json; anterior=anterior.json; fi
+          node deploy/preflop/ev.mjs juntar trabalho resultados pushfold/equity.bin $anterior preflop-estado/estado.json
+          node deploy/preflop/solve.mjs pushfold/equity.bin preflop-estado/preflop.json 1500 preflop-estado/estado.json
+      - uses: actions/cache/save@v4
+        with:
+          path: preflop-estado
+          key: preflop-estado-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preflop-estado
+          path: preflop-estado
+      - name: Próximo ciclo ou publicação
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CICLOS: ${{ inputs.ciclos }}
+        run: |
+          # Continua enquanto a realização média ainda muda mais de 1% (o primeiro ciclo não tem com o que comparar).
+          if node -e "const s = require('./preflop-estado/estado.json'); process.exit((s.change == null || s.change > 0.01) && Number(process.env.CICLOS) > 1 ? 0 : 1)"; then
+            gh workflow run preflop.yml --ref "$GITHUB_REF_NAME" -f ciclos=$((CICLOS - 1))
+          else
+            gh workflow run publicar.yml --ref "$GITHUB_REF_NAME"
+          fi
