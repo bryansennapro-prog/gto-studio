@@ -120,6 +120,9 @@
   .runout-table .card { width: 26px; height: 34px; font-size: 13px; }
   .summary.mini { height: 8px; margin: 2px 0; }
   .fav-list { display: grid; gap: 12px; }
+  .hh-replay { max-width: 560px; margin: 26px auto 18px; }
+  .replay-ctl { justify-content: center; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; text-align: center; }
+  .replay-ctl button { min-width: 38px; }
   .fav textarea { width: 100%; min-height: 64px; }
   .fav-note { background: var(--primary-soft); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 0 0 10px; white-space: pre-wrap; }
   .sim-table .pseat.pickable { cursor: pointer; }
@@ -291,6 +294,13 @@
 
   /* Layout no modelo de posições do Wizard (cores e formas do GTO Studio) */
   .top nav { margin: 0 auto; }
+  .side-rail { position: fixed; top: 56px; left: 0; bottom: 0; width: 64px; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 0; background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; }
+  .side-rail a { width: 56px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0; border-radius: 8px; color: var(--muted); text-decoration: none; font-size: 10px; }
+  .side-rail a i { font-style: normal; font-size: 18px; line-height: 1.1; }
+  .side-rail a:hover { color: var(--ink); background: var(--empty); }
+  .side-rail a.on { color: var(--primary); background: var(--primary-soft); }
+  body { padding-left: 64px; }
+  .top { margin-left: -64px; }
   .top .status { margin-left: 0; }
   .tabbar { display: none; }
   .mini-btn { font-size: 11px; padding: 3px 8px; border-radius: 6px; text-decoration: none; border: 1px solid var(--line); background: var(--panel); color: var(--ink); display: inline-block; }
@@ -350,7 +360,24 @@
   .pf-set label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 3px 0; font-size: 12px; color: var(--muted); }
   .pf-set input, .pf-set select { width: 64px; padding: 2px 4px; font-size: 12px; }
   .pf-icm { margin-bottom: 14px; }
-  .study-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .study-body { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .study-tabs { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .study-tabs .tabs { margin-bottom: 0; }
+  .grid-mode button { padding: 4px 10px; font-size: 12px; }
+  .cell .val { position: absolute; right: 3px; bottom: 2px; font-size: clamp(7px, .85vw, 11px); color: #fff; font-weight: 600; text-shadow: 0 0 2px rgba(0,0,0,.5); }
+  .seats-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; margin-bottom: 10px; }
+  .seat-chip, .seat-pot { border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; font-size: 12px; text-align: center; line-height: 1.25; min-width: 48px; }
+  .seat-chip b, .seat-pot b { display: block; }
+  .seat-chip span, .seat-pot span { color: var(--muted); font-size: 11px; }
+  .seat-chip.out { opacity: .45; }
+  .seat-chip.turn { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+  .seat-pot { margin-left: auto; text-align: right; border-style: dashed; }
+  .combo-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; margin-top: 10px; }
+  .combo-tile { position: relative; border-radius: 8px; overflow: hidden; min-height: 76px; }
+  .combo-bg { position: absolute; inset: 0; display: flex; opacity: .85; }
+  .combo-txt { position: relative; padding: 6px 8px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  .combo-txt small { display: block; font-size: 11px; }
+  .combo-txt .cards.mini { margin-bottom: 3px; }
   .study-right { min-width: 0; }
   .overview { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-bottom: 10px; font-size: 13px; }
   .act-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; margin-bottom: 8px; }
@@ -411,6 +438,9 @@
   }
   @media (max-width: 640px) {
     .top nav { display: none; }
+    .side-rail { display: none; }
+    body { padding-left: 0; }
+    .top { margin-left: 0; }
     .top { justify-content: space-between; }
     .top .brand span { display: inline; }
     .tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--panel); border-top: 1px solid var(--line); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); }
@@ -620,22 +650,29 @@
 <body>
 <header class="top">
   <a class="brand" href="#/"><i>♠</i><span>GTO Studio</span></a>
-  <nav>
-    <a href="#/" data-route="">Início</a>
-    <a href="#/resolver" data-route="resolver">Resolver</a>
+  <nav class="main-nav">
     <a href="#/estudar" data-route="estudar">Estudar</a>
-    <a href="#/treinar" data-route="treinar">Treinar</a>
     <a href="#/preflop" data-route="preflop">Pré-flop</a>
-    <a href="#/pushfold" data-route="pushfold">Push/fold</a>
+    <a href="#/treinar" data-route="treinar">Treinar</a>
     <a href="#/analisar" data-route="analisar">Analisar</a>
-    <a href="#/biblioteca" data-route="biblioteca">Biblioteca</a>
-    <a href="#/calculadoras" data-route="calculadoras">Calculadoras</a>
   </nav>
   <a class="status" id="statusPill" href="#/resolver">Solver livre</a>
   <button class="keys-btn" onclick="$('#keys').showModal()" title="Atalhos de teclado">?</button>
   <button class="theme-btn" id="themeBtn" onclick="cycleTheme()" title="Tema" aria-label="Tema">◐</button>
   <button class="install-btn" id="installBtn" hidden onclick="installApp()">Instalar app</button>
 </header>
+
+<nav class="side-rail" aria-label="Ferramentas">
+  <a href="#/" data-route="" title="Início"><i>⌂</i><span>Início</span></a>
+  <a href="#/estudar" data-route="estudar" title="Estudar"><i>▦</i><span>Estudar</span></a>
+  <a href="#/preflop" data-route="preflop" title="Pré-flop"><i>♣</i><span>Pré-flop</span></a>
+  <a href="#/biblioteca" data-route="biblioteca" title="Biblioteca"><i>❒</i><span>Biblioteca</span></a>
+  <a href="#/resolver" data-route="resolver" title="Resolver"><i>⚙</i><span>Resolver</span></a>
+  <a href="#/treinar" data-route="treinar" title="Treinar"><i>◎</i><span>Treinar</span></a>
+  <a href="#/pushfold" data-route="pushfold" title="Push/fold"><i>⇪</i><span>Push/fold</span></a>
+  <a href="#/analisar" data-route="analisar" title="Analisar"><i>⌕</i><span>Analisar</span></a>
+  <a href="#/calculadoras" data-route="calculadoras" title="Calculadoras"><i>∑</i><span>Calc.</span></a>
+</nav>
 
 <!-- Início -->
 <section class="page" data-page="">
@@ -1246,6 +1283,8 @@ function pick(i) {
   selected = i; sideTab = 'hand'; render();
 }
 function setTab(t) { tab = t; render(); }
+let gridMode = 'strategy';   // Estudar: cor da grade (strategy | ev | equity)
+function setGridMode(m) { gridMode = m; render(); }
 // Clique: incluir → excluir → limpar.
 function setFilter(name) { sideTab = 'filters'; const m = filters[name]; if (!m) filters[name] = 'in'; else if (m === 'in') filters[name] = 'out'; else delete filters[name]; render(); }
 function setShape(s) { shape = s; render(); }
@@ -1273,7 +1312,9 @@ function render() {
     right = '<div class="overview"><span class="pill">Pote <b>' + num(node.pot) + ' bb</b></span></div><p class="hint">O navegador calcula a nova street quando você escolhe a carta.</p>';
   } else {
     const tabBtn = (k, l) => '<button class="' + (tab === k ? 'on' : '') + '" onclick="setTab(\'' + k + '\')">' + l + '</button>';
-    const tabs = '<div class="tabs">' + tabBtn('strategy', 'Estratégia') + tabBtn('table', 'Tabela') + tabBtn('ranges', 'Ranges e equity') + tabBtn('report', 'Relatório') + '</div>';
+    const modeBtn = (k, l, t) => '<button class="' + (gridMode === k ? 'on' : '') + '" onclick="setGridMode(\'' + k + '\')" title="' + t + '">' + l + '</button>';
+    const tabs = '<div class="study-tabs"><div class="tabs">' + tabBtn('strategy', 'Estratégia') + tabBtn('table', 'Tabela') + tabBtn('ranges', 'Ranges e equity') + tabBtn('report', 'Relatório') + '</div>' +
+      (tab === 'strategy' ? '<div class="seg grid-mode">' + modeBtn('strategy', 'Mix', 'Cor pelo mix de ações') + modeBtn('ev', 'EV', 'Cor e número pelo EV da mão') + modeBtn('equity', 'Equity', 'Cor e número pela equity da mão') + '</div>' : '') + '</div>';
     [left, right] = tab === 'ranges' ? rangesParts() : tab === 'table' ? tableParts() : tab === 'report' ? [reportParts(), ''] : strategyParts();
     left = tabs + left;
     if (compare?.base === node) [left, right] = [compareHtml(), ''];
@@ -1291,16 +1332,21 @@ function strategyParts() {
   const inFilter = (cell) => shapeOk(cell.hand) && (!filterOn() || cell.combos.some(comboOk));
   // Nodelock por mão: as mãos pintadas aparecem com a ação escolhida.
   const painted = sideTab === 'lock' && lockDraft?.mode === 'paint' && lockDraft.key === histKey(node.history) ? lockDraft.paint : {};
+  const live = node.grid.filter(c => c.weight > 0), evMin = Math.min(...live.map(c => c.ev)), evMax = Math.max(...live.map(c => c.ev));
+  const heat = (x) => 'color-mix(in srgb, var(--primary) ' + Math.round(100 * Math.max(0, Math.min(1, x))) + '%, var(--fold))';
   const grid = '<div class="grid">' + node.grid.map((c, i) => {
     const h = Math.min(1, c.weight / maxCombos(c.hand));
     const off = c.weight > 0 && !inFilter(c);
     const freqs = i in painted ? node.actions.map((_, a) => a === painted[i] ? 1 : 0) : c.freqs;
+    const body = c.weight <= 0 ? '' : gridMode === 'strategy' ? mixBar(freqs, colors)
+      : '<div style="width:100%;background:' + heat(gridMode === 'ev' ? (evMax > evMin ? (c.ev - evMin) / (evMax - evMin) : 0.5) : c.equity) + '"></div>';
+    const val = c.weight <= 0 || gridMode === 'strategy' ? '' : '<span class="val">' + (gridMode === 'ev' ? num(c.ev, 1) : Math.round(100 * c.equity) + '%') + '</span>';
     return '<div class="cell ' + (c.weight > 0 ? '' : 'dead') + ' ' + (off ? 'off' : '') + ' ' + (selected === i ? 'sel' : '') + '" onclick="pick(' + i + ')" title="' + c.hand + '">' +
-      '<div class="fill" style="height:' + (100 * h) + '%;--d:' + ((i / 13 | 0) + i % 13) + '">' + (c.weight > 0 ? mixBar(freqs, colors) : '') + '</div><span class="lbl">' + c.hand + '</span></div>';
-  }).join('') + '</div><div class="legend"><span>Cores: mix de ações da mão</span><span>Altura: quanto da mão ainda está no range</span><span>EV em bb</span></div>';
+      '<div class="fill" style="height:100%;opacity:' + (0.35 + 0.65 * h).toFixed(2) + ';--d:' + ((i / 13 | 0) + i % 13) + '">' + body + '</div><span class="lbl">' + c.hand + '</span>' + val + '</div>';
+  }).join('') + '</div><div class="legend"><span>' + { strategy: 'Cores: mix de ações da mão', ev: 'Cor e número: EV da mão em bb (azul menor → vermelho maior)', equity: 'Cor e número: equity da mão contra o range do oponente' }[gridMode] +
+    '</span><span>Mais apagada: menos combos da mão no range</span></div>';
   const nFilters = Object.keys(filters).length + (shape !== 'all' ? 1 : 0);
-  const right = lockNoteHtml() + '<div class="overview"><span class="pill">Pote <b>' + num(node.pot) + ' bb</b></span>' +
-    '<span class="pill">Vez do <b>' + node.player + '</b> (' + PLAYER_DESC[node.player] + ')</span><span class="pill"><b>' + num(node.total_combos, 1) + '</b> combos</span></div>' +
+  const right = lockNoteHtml() + seatsRowHtml(node) + '<div class="overview"><span class="pill">Vez do <b>' + node.player + '</b> (' + PLAYER_DESC[node.player] + ')</span><span class="pill"><b>' + num(node.total_combos, 1) + '</b> combos</span></div>' +
     '<div class="act-cards">' + node.actions.map((a, i) => '<button class="act-card" style="--c:' + colors[i] + '" onclick="go(' + i + ')">' +
       (i < 9 ? '<kbd>' + (i + 1) + '</kbd>' : '') + '<b>' + actionLabel(a) + '</b><strong' + (studyFresh ? ' data-count="' + node.summary[i] + '" data-fmt="pct"' : '') + '>' + pct(node.summary[i]) + '</strong>' +
       '<small>' + num(node.total_combos * node.summary[i], 1) + ' combos<br>EV ' + num(node.summary_evs[i]) + '</small></button>').join('') + '</div>' +
@@ -1310,6 +1356,22 @@ function strategyParts() {
     '<button class="' + (sideTab === 'lock' ? 'on' : '') + '" onclick="sideTab=\'lock\';render()">Nodelock</button></div>' +
     (sideTab === 'filters' ? categoriesHtml(colors) : sideTab === 'lock' ? lockHtml(colors) : '<div class="detail">' + detailHtml(colors) + '</div>');
   return [grid, right];
+}
+
+// Cadeiras da mesa com o stack de cada um (depois das apostas desta linha), o pote e as pot odds de quem decide.
+function seatsRowHtml(n) {
+  const t = spot && TABLES[spot.preset], stack = spot?.stack, inv = { OOP: 0, IP: 0 };
+  let street = { OOP: 0, IP: 0 };
+  for (const st of n.path) {
+    if (st.card) { inv.OOP += street.OOP; inv.IP += street.IP; street = { OOP: 0, IP: 0 }; continue; }
+    const a = st.action, p = st.player, o = p === 'OOP' ? 'IP' : 'OOP';
+    if (a.amount != null) street[p] = a.amount; else if (a.kind === 'Call') street[p] = street[o];
+  }
+  const me = n.player, other = me === 'OOP' ? 'IP' : 'OOP', toCall = Math.max(0, street[other] - street[me]);
+  const left = (p) => stack != null ? stack - inv[p] - street[p] : null;
+  const seat = (name, p) => '<div class="seat-chip' + (p ? (p === me ? ' turn' : '') : ' out') + '"><b>' + name + '</b><span>' + (p && left(p) != null ? num(left(p), 1) : t ? t.depth : '') + '</span></div>';
+  const chips = t ? SEATS.map(s => seat(s, s === t.oopSeat ? 'OOP' : s === t.ipSeat ? 'IP' : null)).join('') : seat('OOP', 'OOP') + seat('IP', 'IP');
+  return '<div class="seats-row">' + chips + '<div class="seat-pot"><b>' + num(n.pot) + ' bb</b><span>pote' + (toCall > 0 ? ' · pot odds ' + pct(toCall / (n.pot + toCall)) : '') + '</span></div></div>';
 }
 
 function categoriesHtml(colors) {
@@ -1342,10 +1404,10 @@ function detailHtml(colors) {
     <span title="Quanto da equity a mão realiza: EV ÷ (equity × pote)">EQR</span><span>${eqr(c.ev, c.equity)}</span>
     ${names.map((n, a) => `<span>${n}</span><span>${pct(c.freqs[a])} · EV ${num(c.evs[a])}</span>`).join('')}</div>
     ${blockersHtml(c)}
-    <table class="combos"><tr><th>Combo</th>${names.map(n => `<th>${n}</th>`).join('')}</tr>
-    ${combos.map(k => `<tr><td>${k.combo}<small>${[k.made, ...k.draws].join(' · ')}</small><small>Eq ${pct(k.equity)} · EQR ${eqr(k.ev, k.equity)}</small></td>${k.freqs.map((f, a) =>
-      `<td>${pct(f)}<small>EV ${num(k.evs[a])}</small></td>`).join('')}</tr>`).join('')}
-    </table>`;
+    <div class="combo-tiles">${combos.map(k => `<div class="combo-tile" title="${[k.made, ...k.draws].join(' · ')}">
+      <div class="combo-bg">${mixBar(k.freqs, colors)}</div><div class="combo-txt"><span class="cards mini">${cardEl(k.combo.slice(0, 2))}${cardEl(k.combo.slice(2, 4))}</span>
+      ${k.freqs.map((f, a) => `<small>${names[a]} <b>${pct(f)}</b> · EV ${num(k.evs[a])}</small>`).join('')}<small>Eq ${pct(k.equity)} · EQR ${eqr(k.ev, k.equity)}</small></div></div>`).join('')}
+    </div>`;
 }
 
 function filterTitle() {
@@ -1580,7 +1642,7 @@ function compareCol(c) {
   return '<div class="panel"><h4 style="margin-top:0">' + esc(c.label) + '</h4><div class="overview"><span class="pill">Pote <b>' + num(n.pot) + ' bb</b></span><span class="pill">Vez do <b>' + n.player + '</b></span></div>' +
     '<div class="act-cards">' + n.actions.map((a, i) => '<div class="act-card" style="--c:' + colors[i] + '"><b>' + actionLabel(a) + '</b><strong>' + pct(n.summary[i]) + '</strong><small>EV ' + num(n.summary_evs[i]) + '</small></div>').join('') + '</div>' +
     '<div class="grid">' + n.grid.map(cell => { const h = Math.min(1, cell.weight / maxCombos(cell.hand));
-      return '<div class="cell ' + (cell.weight > 0 ? '' : 'dead') + '" title="' + cell.hand + '"><div class="fill" style="height:' + (100 * h) + '%">' + (cell.weight > 0 ? mixBar(cell.freqs, colors) : '') + '</div><span class="lbl">' + cell.hand + '</span></div>'; }).join('') + '</div></div>';
+      return '<div class="cell ' + (cell.weight > 0 ? '' : 'dead') + '" title="' + cell.hand + '"><div class="fill" style="height:100%;opacity:' + (0.35 + 0.65 * h).toFixed(2) + '">' + (cell.weight > 0 ? mixBar(cell.freqs, colors) : '') + '</div><span class="lbl">' + cell.hand + '</span></div>'; }).join('') + '</div></div>';
 }
 function compareHtml() {
   if (compare.picking) return '<div class="panel"><h3 style="margin-top:0">Comparar com outro spot</h3><p class="hint" style="margin-top:0">Mesmo ponto da mão (' + esc(favWhere(node)) + ') no outro spot, lado a lado.</p>' +
@@ -2940,8 +3002,8 @@ function preGrid(n, mark, click = true) {
   return '<div class="grid">' + PF_HANDS.map((hand, k) => {
     const r = n.reach[k] / 1000, live = r > 0.002;
     return '<div class="cell ' + (live ? '' : 'dead') + ' ' + (mark === k ? 'sel' : '') + '"' + (click ? ' onclick="prePick(' + k + ')"' : '') + ' title="' + hand + '">' +
-      '<div class="fill" style="height:' + (100 * Math.min(1, r)) + '%;--d:' + ((k / 13 | 0) + k % 13) + '">' + (live ? mixBar(n.strat[k].map(x => x / 1000), colors) : '') + '</div><span class="lbl">' + hand + '</span></div>';
-  }).join('') + '</div><div class="legend"><span>Cores: mix de ações da mão</span><span>Altura: quanto da mão ainda está no range</span><span>EV em bb</span></div>';
+      '<div class="fill" style="height:100%;opacity:' + (0.35 + 0.65 * Math.min(1, r)).toFixed(2) + ';--d:' + ((k / 13 | 0) + k % 13) + '">' + (live ? mixBar(n.strat[k].map(x => x / 1000), colors) : '') + '</div><span class="lbl">' + hand + '</span></div>';
+  }).join('') + '</div><div class="legend"><span>Cores: mix de ações da mão</span><span>Mais apagada: menos da mão no range</span><span>EV em bb</span></div>';
 }
 // Linha de ação com as 6 cadeiras; na vez de quem decide, as ações viram botões (só no estudo).
 function preLine(hist, n, { hero = null, click = true } = {}) {
@@ -4400,9 +4462,75 @@ function hhDetail(h) {
     '<div class="rv-table"><div><small>Suas cartas</small><div class="cards">' + [h.cards.slice(0, 2), h.cards.slice(2)].map(c => cardEl(c, true)).join('') + '</div></div>' +
     '<div><small>Posição</small><b>' + h.heroPos + '</b></div>' + (h.villainPos ? '<div><small>Contra</small><b>' + h.villainPos + '</b></div>' : '') +
     (eff ? '<div><small>Stack efetivo</small><b>' + num(eff, 1) + ' bb</b></div>' : '') + '<div><small>Resultado</small><b class="' + (h.net >= 0 ? 'g-best' : 'g-blunder') + '">' + (h.net >= 0 ? '+' : '') + num(h.net, 1) + ' bb</b></div></div>' +
+    '<div id="hhReplay">' + hhReplayHtml(h) + '</div>' +
     '<div class="hh-street"><b>Pré-flop</b><span>' + pre + '</span></div>' + streets +
     (r?.notes?.length ? '<p class="hint">' + r.notes.join(' ') + '</p>' : '') + analysis;
 }
+
+// ---------- importar histórico: replayer com mesa ----------
+// A mão importada passo a passo numa mesa: cada ação, as cartas do board, o pote e o stack de cada um.
+// Valores em bb; raise é "para" (total da street), call e bet são o que entrou. Blinds de 0,5 e 1 bb, antes no pote.
+let hhRep = { id: null, step: 0 };
+function hhSteps(h) {
+  const order = [...(HH_POS[h.players - 2] || []), 'SB', 'BB'];
+  const steps = [{ text: 'Blinds postados' }];
+  const streets = [['pre', h.pre], ['flop', h.post.filter(a => a.street === 'flop')], ['turn', h.post.filter(a => a.street === 'turn')], ['river', h.post.filter(a => a.street === 'river')]];
+  for (const [st, acts] of streets) {
+    if (st !== 'pre') {
+      const n = { flop: 3, turn: 4, river: 5 }[st];
+      if (h.board.length < n) break;
+      steps.push({ street: st, board: n, text: { flop: 'Flop', turn: 'Turn', river: 'River' }[st] });
+    }
+    for (const a of acts) steps.push({ street: st, a, text: (a.pos === h.heroPos ? 'Você (' + a.pos + ')' : a.pos) + ': ' + hhActLabel(a) });
+  }
+  return { order, steps };
+}
+function hhReplayState(h, upto) {
+  const { order, steps } = hhSteps(h);
+  const inv = Object.fromEntries(order.map(p => [p, 0])), street = Object.fromEntries(order.map(p => [p, 0]));
+  const last = {}, folded = new Set();
+  street.SB = 0.5; street.BB = 1;
+  let board = 0;
+  for (const st of steps.slice(1, upto + 1)) {
+    if (st.board) { for (const p of order) { inv[p] += street[p]; street[p] = 0; last[p] = folded.has(p) ? 'Fold' : ''; } board = st.board; continue; }
+    const a = st.a, p = a.pos;
+    if (a.kind === 'Fold') folded.add(p);
+    else if (a.kind === 'Raise') street[p] = a.amount;
+    else if (a.kind === 'Call' || a.kind === 'Bet') street[p] += a.amount;
+    last[p] = hhActLabel(a);
+  }
+  const pot = (h.ante || 0) + order.reduce((s, p) => s + inv[p] + street[p], 0);
+  return { order, steps, inv, street, last, folded, board, pot };
+}
+function hhReplayHtml(h) {
+  if (hhRep.id !== h.id) hhRep = { id: h.id, step: 0 };
+  const s = hhReplayState(h, hhRep.step), n = s.order.length, hi = s.order.indexOf(h.heroPos), stacks = h.stacks || [];
+  const seats = s.order.map((p, i) => {
+    const ang = Math.PI / 2 + (i - hi) * 2 * Math.PI / n, x = 50 + 45 * Math.cos(ang), y = 50 + 44 * Math.sin(ang);
+    const left = stacks[i] != null ? stacks[i] - s.inv[p] - s.street[p] : null, me = p === h.heroPos;
+    const turn = s.steps[hhRep.step]?.a?.pos === p;
+    return '<div class="pseat ' + (me ? 'hero ' : '') + (s.folded.has(p) ? 'out ' : '') + (turn ? 'turn' : '') + '" style="left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + '%">' +
+      '<b>' + (me ? 'Você · ' : '') + p + '</b><span>' + (left != null ? num(Math.max(0, left), 1) + ' bb' : '') + '</span>' + (s.last[p] ? '<span class="act">' + s.last[p] + '</span>' : '') +
+      (me ? '<span class="hole' + (x > 80 ? ' left' : '') + (y > 60 ? ' up' : '') + '">' + [h.cards.slice(0, 2), h.cards.slice(2)].map(c => cardEl(c, true)).join('') + '</span>' : '') + '</div>';
+  }).join('');
+  const total = s.steps.length - 1, cur = s.steps[hhRep.step];
+  return '<div class="ptable hh-replay"><div class="felt">' + (s.board ? '<div class="cards">' + h.board.slice(0, s.board).map(c => cardEl(c, true)).join('') + '</div>' : '') +
+    '<div class="pill">Pote <b>' + num(s.pot, 1) + ' bb</b></div></div>' + seats + '</div>' +
+    '<div class="row-inline replay-ctl"><button onclick="hhRepGo(-999)" title="Início">⏮</button><button onclick="hhRepGo(-1)" title="Voltar">◀</button>' +
+    '<span>' + (hhRep.step ? 'Passo ' + hhRep.step + ' de ' + total + ': ' : '') + '<b>' + (cur?.text || '') + '</b></span>' +
+    '<button onclick="hhRepGo(1)" title="Avançar">▶</button><button onclick="hhRepGo(999)" title="Fim">⏭</button></div>';
+}
+function hhRepGo(d) {
+  const h = hhHands.find(x => x.id === hhRep.id);
+  if (!h) return;
+  hhRep.step = Math.max(0, Math.min(hhSteps(h).steps.length - 1, hhRep.step + d));
+  const el = $('#hhReplay');
+  if (el) el.innerHTML = hhReplayHtml(h);
+}
+document.addEventListener('keydown', (e) => {
+  if (curPage !== 'analisar' || sub || !hhRep.id || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); hhRepGo(e.key === 'ArrowLeft' ? -1 : 1); }
+});
 
 // ---------- importar histórico: push/fold pré-flop ----------
 // Torneio com stack efetivo até 20 bb: todos foldaram até você (shove ou fold) ou alguém deu all-in e os outros
