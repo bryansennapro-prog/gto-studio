@@ -120,7 +120,7 @@
   .runout-table .card { width: 26px; height: 34px; font-size: 13px; }
   .summary.mini { height: 8px; margin: 2px 0; }
   .fav-list { display: grid; gap: 12px; }
-  .hh-replay { max-width: 560px; margin: 26px auto 18px; }
+  .hh-replay { max-width: 640px; margin: 26px auto 18px; }
   .replay-ctl { justify-content: center; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; text-align: center; }
   .replay-ctl button { min-width: 38px; }
   .fav textarea { width: 100%; min-height: 64px; }
@@ -520,6 +520,24 @@
     background: radial-gradient(circle, var(--bet1) 45%, #fff 46%, #fff 56%, var(--bet2) 57%); box-shadow: 0 1px 3px rgba(0, 0, 0, .4);
     animation: chip-to-pot .6s cubic-bezier(.5, 0, .5, 1) forwards; pointer-events: none; }
   .pot-bump { display: inline-block; animation: bump .4s ease-out .45s; }
+  .bet-spot { position: absolute; z-index: 2; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; }
+  .bet-spot small { font-size: 11px; font-weight: 700; color: var(--ink); background: color-mix(in srgb, var(--panel) 85%, transparent); padding: 0 6px; border-radius: 999px; white-space: nowrap; }
+  .bet-spot.new { animation: to-spot .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--n) * 350ms); }
+  @keyframes to-spot { from { left: var(--sx); top: var(--sy); opacity: 0; transform: translate(-50%, -50%) scale(.5); } 40% { opacity: 1; } }
+  .chips { display: flex; gap: 2px; align-items: flex-end; }
+  .chips > span { display: flex; flex-direction: column; }
+  .chips i { display: block; width: 22px; height: 7px; margin-top: -2px; border-radius: 50%; background: var(--bet1); border: 1px solid rgba(0, 0, 0, .35); box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .4); }
+  .chips > span:nth-child(2) i { background: var(--bet2); } .chips > span:nth-child(3) i { background: var(--bet3); }
+  .chips.allin > span i { background: var(--allin); border-color: rgba(255, 255, 255, .35); }
+  .bet-spot.new .chips i { animation: chip-drop .25s ease-out both; animation-delay: calc(var(--n) * 350ms + 250ms + var(--i) * 45ms); }
+  @keyframes chip-drop { from { opacity: 0; transform: translateY(-10px); } }
+  .muck { display: flex; }
+  .muck i { width: 15px; height: 21px; border-radius: 3px; border: 1px solid #fff; background: repeating-linear-gradient(45deg, var(--primary) 0 3px, color-mix(in srgb, var(--primary) 55%, #fff) 3px 5px); box-shadow: 0 1px 3px rgba(0, 0, 0, .4); transform: rotate(-14deg); }
+  .muck i + i { margin-left: -9px; transform: rotate(12deg); }
+  .bet-spot.new .muck { animation: muck-spin .5s ease-out both; animation-delay: calc(var(--n) * 350ms); }
+  @keyframes muck-spin { from { transform: rotate(-160deg) scale(.6); } }
+  .knock { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--check); color: #fff; animation: knock 1.8s ease-out both; animation-delay: calc(var(--n) * 350ms); }
+  @keyframes knock { 0% { opacity: 0; transform: scale(.6); } 15% { opacity: 1; transform: scale(1.12); } 25% { transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
 
   /* Construtor: célula pintada e revelação do GTO */
   .cell.pop { animation: bump .25s ease-out; }
@@ -604,7 +622,7 @@
   .dropzone:hover, .dropzone.over { border-color: var(--primary); background: var(--primary-soft); }
   .cards.mini { display: inline-flex; gap: 2px; vertical-align: middle; }
   .cards.mini .card { width: 18px; height: 24px; font-size: 10px; border-radius: 3px; }
-  .hh-body { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .hh-body { grid-template-columns: minmax(0, .85fr) minmax(0, 1.3fr); }
   .hh-list { padding: 8px; max-height: 70vh; overflow: auto; }
   .hh-table td { padding: 6px; white-space: nowrap; }
   .hh-table tr[onclick] { cursor: pointer; }
@@ -617,7 +635,7 @@
   .hh-leaks > summary { cursor: pointer; }
   .hh-leaks > summary small { color: var(--muted); margin-left: 10px; }
   .hh-leaks tr.on { background: var(--primary-soft); }
-  @media (max-width: 1000px) { .hh-body { grid-template-columns: 1fr; } .hh-list { max-height: 50vh; } }
+  @media (max-width: 1000px) { .hh-body { grid-template-columns: minmax(0, 1fr); } .hh-list { max-height: 50vh; } }
   .mine { color: var(--primary); font-weight: 600; }
 
   /* Resumo da mão */
@@ -632,8 +650,39 @@
   .sum-hl-card { border-radius: 10px; padding: 10px 12px; border: 1px solid var(--line); display: grid; gap: 3px; font-size: 13px; animation: pop-in .35s ease-out backwards; }
   .sum-hl-card.good { border-color: var(--good); background: color-mix(in srgb, var(--good) 10%, transparent); }
   .sum-hl-card.bad { border-color: var(--primary); background: var(--primary-soft); animation-delay: .08s; }
-  .sum-steps { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
-  .sum-step { border-top: 1px solid var(--line); padding-top: 9px; font-size: 13px; display: grid; gap: 5px; animation: fade-up .3s ease-out backwards; }
+  .sum-steps { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 10px 0 0; padding: 2px 2px 8px; }
+  .sum-step { flex: 0 0 min(300px, 88%); scroll-snap-align: start; border: 1px solid var(--line); border-top: 4px solid var(--gc, var(--line)); border-radius: 12px; padding: 10px 12px;
+    background: var(--panel); font-size: 13px; display: grid; gap: 8px; align-content: start; text-align: left; animation: fade-up .3s ease-out backwards; }
+  .sum-step[onclick] { cursor: pointer; } .sum-step[onclick]:hover { border-color: var(--gc, var(--primary)); }
+  .feedback-one { display: flex; justify-content: center; margin-top: 16px; } .feedback-one .sum-step { flex: 0 1 480px; }
+  .sum-verdict { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .sum-verdict .grade { font-size: 16px; } .sum-verdict .loss { color: var(--gc); }
+  .you-best { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; }
+  .you-best > div { border-radius: 8px; padding: 6px 8px; background: color-mix(in srgb, var(--gc) 14%, transparent); display: grid; gap: 1px; }
+  .you-best > .best { background: color-mix(in srgb, var(--good) 14%, transparent); }
+  .you-best small { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .you-best span { font-size: 11px; color: var(--muted); }
+  .atiles { display: flex; gap: 5px; }
+  .atile { flex: 1 1 0; min-width: 0; position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; padding: 5px 4px; text-align: center; font-size: 11px; line-height: 1.25; }
+  .atile i { position: absolute; left: 0; right: 0; bottom: 0; height: var(--h); background: var(--c); opacity: .4; transform-origin: bottom; animation: grow-y .6s cubic-bezier(.2, .8, .2, 1) both; }
+  .atile b, .atile span, .atile small { position: relative; display: block; }
+  .atile span { font-size: 14px; font-weight: 700; }
+  .atile small { color: var(--muted); font-size: 10px; }
+  .atile.you { border: 2px solid var(--gc); }
+  .atile.atop b::before { content: '★ '; color: var(--good); }
+  .timeline { display: grid; margin: 4px 0 12px; }
+  .tl-row { display: flex; gap: 8px; align-items: flex-start; padding: 7px 0; border-top: 1px solid var(--line); }
+  .tl-st { flex: 0 0 64px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; background: none; border: 0; padding: 4px 0; color: var(--muted); cursor: pointer; }
+  .tl-row > .cards.mini { flex: none; margin: 0; }
+  .tl-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tl-chip { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+  .tl-chip.fold { color: var(--muted); font-size: 11px; }
+  .tl-chip.me { font-weight: 600; border: 2px solid var(--gc, var(--primary)); }
+  .tl-chip i { width: 9px; height: 9px; border-radius: 50%; background: var(--gc); }
+  .tl-chip.on { background: var(--primary-soft); box-shadow: 0 0 0 2px var(--primary); }
+  .tl-chip.later { opacity: .5; }
+  .rep-dec { display: flex; justify-content: center; margin: 0 0 12px; } .rep-dec .sum-step { flex: 0 1 520px; }
+  .rep-hint { text-align: center; margin: 0 0 12px; }
   .sum-step:nth-child(2) { animation-delay: .06s; } .sum-step:nth-child(3) { animation-delay: .12s; } .sum-step:nth-child(4) { animation-delay: .18s; } .sum-step:nth-child(n+5) { animation-delay: .24s; }
   .sum-step small { color: var(--muted); }
   .sum-step-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -2159,7 +2208,7 @@ async function newHand() {
     const villainCombo = weightedPick(theirs.combos.filter(k => !overlaps(k.combo, heroCombo)), k => k.weight).combo;
     trainer = {
       hero, heroCombo, villainCombo, history: [], log: [], node: null, feedback: null, over: false,
-      grades: [], evLost: 0, spot: spot?.label || 'Solução aberta', reached: false, last: {}, moves: [], decisions: [], foldBy: null,
+      grades: [], evLost: 0, spot: spot?.label || 'Solução aberta', reached: false, last: {}, bets: {}, collect: {}, actN: 0, decisions: [], foldBy: null,
     };
     await play();
     if (trainer.reached) break;
@@ -2185,6 +2234,8 @@ async function play() {
       const card = weightedPick(n.cards.filter(c => c.possible && !used.includes(c.card)), () => 1);
       trainer.history.push(card.id);
       trainer.last = {};
+      trainer.collect = { ...trainer.collect, ...trainer.bets };
+      trainer.bets = {};
       trainer.log.push(`Carta: ${card.card[0]}${SUIT[card.card[1]]}`);
       continue;
     }
@@ -2200,11 +2251,18 @@ async function play() {
     const k = findCombo(n, mine ? trainer.heroCombo : trainer.villainCombo);
     const a = k ? weightedPick(n.actions.map((_, i) => i), i => k.freqs[i]) : 0;
     trainer.log.push(`${n.player} (${mine ? 'você, jogada automática' : 'vilão'}): ${actionLabel(n.actions[a])}`);
-    trainer.last = { ...trainer.last, [n.player]: actionLabel(n.actions[a]) };
-    if (/Bet|Raise|Call|Allin/.test(n.actions[a].kind)) trainer.moves.push(n.player);
-    if (n.actions[a].kind === 'Fold') trainer.foldBy = n.player;
+    noteAct(trainer, n.player, n.actions[a]);
     trainer.history.push(a);
   }
+}
+
+// Última ação de cada jogador na street (para o texto na cadeira e as fichas na mesa); amount é o total apostado na street.
+function noteAct(t, p, act) {
+  const o = p === 'OOP' ? 'IP' : 'OOP';
+  t.last = { ...t.last, [p]: actionLabel(act) };
+  if (act.kind === 'Fold') t.foldBy = p;
+  const amount = act.amount ?? (act.kind === 'Call' ? t.bets[o]?.amount : t.bets[p]?.amount) ?? 0;
+  t.bets = { ...t.bets, [p]: { kind: act.kind, amount, n: (t.actN = (t.actN || 0) + 1) } };
 }
 
 function saveHand() {
@@ -2251,10 +2309,8 @@ async function heroAct(a, mix) {
     trainer.feedback = { g, loss, chosen: a, mix, dist, rng: rngA == null ? null : trainer.rng, rngA, freqs: k.freqs, evs: k.evs, actions: n.actions, colors: actionColors(n.actions), at: [...trainer.history] };
     trainer.decisions.push({ street: streetOf(n), board: n.board, pot: n.pot, label: actionLabel(n.actions[a]), g, loss, freqs: k.freqs, evs: k.evs, actions: n.actions, chosen: a, mix,
       rng: rngA == null ? null : trainer.rng, rngA, note: mix ? 'Distância do mix GTO: ' + pct(dist) + '.' : '', link: studyHash([...trainer.history]), at: trainer.history.length });
-    if (n.actions[a].kind === 'Fold') trainer.foldBy = n.player;
     trainer.log.push(`${n.player} (você): ${actionLabel(n.actions[a])}`);
-    trainer.last = { ...trainer.last, [n.player]: actionLabel(n.actions[a]) };
-    if (/Bet|Raise|Call|Allin/.test(n.actions[a].kind)) trainer.moves.push(n.player);
+    noteAct(trainer, n.player, n.actions[a]);
     trainer.history.push(a);
     await advance();
   } finally { trainerBusy = false; }
@@ -2392,16 +2448,7 @@ function trainerView() {
       (i < 9 ? '<kbd>' + (i + 1) + '</kbd>' : '') + actionLabel(a) + '</button>').join('') + '</div>';
   }
   if (!t.over && prefs.feedback === 'end' && t.decisions.length) below += '<p class="hint" style="text-align:center">Decisão registrada. As notas aparecem no resumo, no fim da mão.</p>';
-  if (t.feedback && !t.over && prefs.feedback === 'each') {
-    const f = t.feedback, [, label, cls] = gradeOf(f.g);
-    const yours = (i) => f.mix ? ' · você: ' + pct(f.mix[i]) : i === f.chosen ? ' ← sua escolha' : '';
-    below += '<div class="feedback"><div class="grade ' + cls + '">' + label + (f.loss > 0.005 ? ' · −' + num(f.loss) + ' bb' : '') + '</div>' +
-      (f.rng != null ? '<div>RNG ' + f.rng + ' pedia <b>' + actionLabel(f.actions[f.rngA]) + '</b>.</div>' : '') +
-      (f.mix ? '<div>Distância do mix GTO: ' + pct(f.dist) + '. A ação sorteada do seu mix foi <b>' + actionLabel(f.actions[f.chosen]) + '</b>.</div>' : '') +
-      '<div class="summary" style="margin:8px 0">' + mixBar(f.freqs, f.colors) + '</div>' +
-      f.actions.map((a, i) => '<div>' + (i === f.chosen && !f.mix ? '<b>' : '') + actionLabel(a) + ': GTO ' + pct(f.freqs[i]) + ' · EV ' + num(f.evs[i]) + yours(i) + (i === f.chosen && !f.mix ? '</b>' : '') + '</div>').join('') +
-      '<a href="' + studyHash(f.at) + '">Ver este spot no Estudar</a></div>';
-  }
+  if (t.feedback && !t.over && prefs.feedback === 'each' && t.decisions.length) below += '<div class="feedback-one">' + stepCard(t.decisions.at(-1)) + '</div>';
   const controls = '<nav class="rail panel">' +
     '<button title="Encerrar e voltar às configurações" onclick="stopTraining()">■</button>' +
     '<button title="Próxima mão" onclick="startHand()">⏭</button>' +
@@ -3682,7 +3729,7 @@ async function replayView() {
       const steps = h.map((_, i) => i).filter(i => !end.path[i].card).concat(h.length);
       const nodes = { [h.length]: end };
       nodes[steps[0]] ??= await api('/api/node', { history: h.slice(0, steps[0]) });
-      replaying = { x, steps, pos: 0, nodes, t: { hero: x.hero, heroCombo: x.combo, villainCombo: x.villain, spot: x.spot, last: {}, moves: [] } };
+      replaying = { x, steps, pos: 0, nodes, t: { hero: x.hero, heroCombo: x.combo, villainCombo: x.villain, spot: x.spot, last: {}, bets: {} } };
     } catch (err) { return fail(err.message); }
   }
   replayShow();
@@ -3697,8 +3744,6 @@ async function replayStep(delta) {
   try {
     const i = r.steps[pos];
     r.nodes[i] ??= await api('/api/node', { history: r.x.replay.h.slice(0, i) });
-    const prev = delta > 0 ? r.nodes[r.x.replay.h.length].path.slice(0, i).reverse().find(s => !s.card) : null;
-    r.t.moves = prev && /Bet|Raise|Call|Allin/.test(prev.action.kind) ? [prev.player] : [];
     r.pos = pos;
   } catch (err) { toast(err.message); setTimeout(() => toast(null), 3000); }
   finally { r.busy = false; }
@@ -3710,19 +3755,13 @@ function replayShow() {
   const n = r.nodes[i], t = r.t, path = r.nodes[r.x.replay.h.length].path.slice(0, i);
   t.node = n;
   t.over = last;
-  t.last = {};
-  for (const s of path) if (s.card) t.last = {}; else t.last[s.player] = actionLabel(s.action);
+  t.last = {}; t.bets = {}; t.actN = 0;
+  for (const s of path) if (s.card) { t.last = {}; t.bets = {}; } else noteAct(t, s.player, s.action);
   const fin = path[path.length - 1];
   t.foldBy = last && fin?.action?.kind === 'Fold' ? fin.player : null;
   const d = r.x.replay.d.find(d => d.at === i);
   let note = '';
-  if (d) {
-    const [, glabel, gcls] = gradeOf(d.g);
-    note = '<div class="feedback"><div><small class="hint">Sua decisão</small> <b>' + d.label + '</b> · <span class="grade ' + gcls + '">' + glabel + (d.loss > 0.005 ? ' · −' + num(d.loss) + ' bb' : '') + '</span></div>' +
-      mixPick(d.freqs, actionColors(d.actions), d.chosen) +
-      '<small>' + d.actions.map((a, k) => actionLabel(a) + ' ' + pct(d.freqs[k]) + ' · EV ' + num(d.evs[k])).join(' &nbsp;|&nbsp; ') + '</small>' +
-      (d.rng != null ? '<div><small>RNG ' + d.rng + ' pedia ' + actionLabel(d.actions[d.rngA]) + '.</small></div>' : '') + (d.note ? '<div><small>' + d.note + '</small></div>' : '') + '</div>';
-  }
+  if (d) note = '<div class="feedback-one">' + stepCard(d) + '</div>';
   const nav = '<div class="rp-nav"><button onclick="replayStep(-1)"' + (r.pos ? '' : ' disabled') + ' aria-label="Voltar uma ação">←</button>' +
     '<span>Passo ' + (r.pos + 1) + ' de ' + r.steps.length + '<small>teclas ← →</small></span>' +
     '<button onclick="replayStep(1)"' + (last ? ' disabled' : '') + ' aria-label="Avançar uma ação">→</button></div>';
@@ -3792,6 +3831,23 @@ function drillsSide() {
 const SEAT_XY = { UTG: [27, 95], HJ: [5, 50], CO: [27, 5], BTN: [73, 5], SB: [95, 50], BB: [73, 95] };
 // Lembra o que já estava na mesa para animar só o que mudou: cartas novas, ações novas e o pote.
 let tableMemo = { hand: null, board: 0, pot: 0, acts: {}, over: false };
+// Fichas (bet, call, raise, all-in), cartas no muck (fold) ou "Check" entre a cadeira e o centro; delay != null anima saindo da cadeira.
+const spotXY = ([x, y]) => [x + (50 - x) * 0.4, y + (50 - y) * 0.4];
+function betSpot(xy, b, delay) {
+  const [bx, by] = spotXY(xy), anim = delay != null;
+  let body;
+  if (b.kind === 'Fold') body = '<span class="muck"><i></i><i></i></span>';
+  else if (b.kind === 'Check') { if (!anim) return ''; body = '<span class="knock">Check</span>'; }
+  else if (!(b.amount > 0)) return '';
+  else {
+    const allin = b.kind === 'Allin', n = Math.max(1, Math.min(6, Math.round(1.5 * Math.log2(1 + b.amount))));
+    body = '<span class="chips' + (allin ? ' allin' : '') + '">' + (allin ? [5, 5, 5] : [n]).map(c => '<span>' + Array.from({ length: c }, (_, i) => '<i style="--i:' + i + '"></i>').join('') + '</span>').join('') + '</span>' +
+      '<small>' + (allin ? 'All-in ' : '') + num(b.amount) + ' bb</small>';
+  }
+  return '<div class="bet-spot' + (anim ? ' new' : '') + '" style="left:' + bx.toFixed(1) + '%;top:' + by.toFixed(1) + '%;--sx:' + xy[0] + '%;--sy:' + xy[1] + '%;--n:' + (delay || 0) + '">' + body + '</div>';
+}
+const potChip = (xy) => { const [x, y] = spotXY(xy); return '<i class="chip-fly" style="left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + '%"></i>'; };
+
 function pokerTable(t) {
   const n = t?.node, tb = spot && TABLES[spot.preset];
   const playerAt = (s) => !tb ? s : s === tb.oopSeat ? 'OOP' : s === tb.ipSeat ? 'IP' : null;
@@ -3799,8 +3855,12 @@ function pokerTable(t) {
   const xy = tb || !t ? SEAT_XY : { OOP: [50, 95], IP: [50, 5] };
   const toAct = t && !t.over && n?.type === 'action' ? n.player : null;
   const fresh = t && tableMemo.hand !== t;
-  const memo = fresh ? { board: 0, pot: 0, acts: {}, over: false } : tableMemo;
+  const memo = fresh ? { board: 0, pot: 0, acts: {}, over: false, bets: {} } : tableMemo;
   let chips = '';
+  const isNew = (p) => memo.bets?.[p] !== t.bets[p].n;
+  const newNs = t?.bets ? Object.keys(t.bets).filter(isNew).map(p => t.bets[p].n) : [];
+  const collecting = !fresh && t?.collect && Object.values(t.collect).some(b => b.amount > 0 && b.kind !== 'Fold');
+  const first = Math.min(...newNs) - (collecting ? 1 : 0);
   const felt = n
     ? '<div class="tag-line">' + (t.spot || '') + '</div><div class="cards">' + n.board.map((c, i) => cardEl(c, true, i >= memo.board ? 'flip' : '', i - memo.board)).join('') + '</div>' +
       '<div class="pill">Pote <b class="' + (n.pot !== memo.pot && !fresh ? 'pot-bump' : '') + '"' + (n.pot !== memo.pot ? ' data-count="' + n.pot + '" data-from="' + memo.pot + '" data-fmt="bb"' : '') + '>' + num(n.pot) + ' bb</b></div>' +
@@ -3811,14 +3871,15 @@ function pokerTable(t) {
     const stack = tb ? (live ? num(spot.stack, 1) : tb.depth) + ' bb' : '';
     const last = p && t?.last?.[p];
     const changed = last && last !== memo.acts[p];
-    if (p && t?.moves?.includes(p)) chips += '<i class="chip-fly" style="left:' + xy[s][0] + '%;top:' + xy[s][1] + '%"></i>';
+    if (p && collecting && t.collect[p]?.amount > 0 && t.collect[p].kind !== 'Fold') chips += potChip(xy[s]);
+    if (p && t?.bets?.[p]) chips += betSpot(xy[s], t.bets[p], isNew(p) ? t.bets[p].n - first : null);
     const reveal = t?.over && p && p !== t.hero
       ? '<span class="cards" style="justify-content:center;margin-top:4px">' + comboCards(t.villainCombo, false, memo.over ? '' : 'flip') + '</span>' : '';
     return '<div class="pseat ' + (live ? '' : 'out') + ' ' + (t && p === t.hero ? 'hero' : '') + ' ' + (p && p === toAct ? 'turn' : '') + '" style="left:' + xy[s][0] + '%;top:' + xy[s][1] + '%">' +
       '<b>' + (t && p === t.hero ? 'Você · ' : '') + s + '</b><span>' + stack + '</span>' + (last ? '<span class="act' + (changed ? ' new' : '') + '">' + last + '</span>' : '') + reveal +
       (t && p === t.hero ? '<span class="hole' + (xy[s][0] > 80 ? ' left' : '') + (xy[s][1] > 60 ? ' up' : '') + '">' + comboCards(t.heroCombo, true, fresh ? 'deal' : '', 1) + '</span>' : '') + '</div>';
   }).join('') + chips + '</div>';
-  if (t) { tableMemo = { hand: t, board: n?.board.length || 0, pot: n?.pot || 0, acts: { ...t.last }, over: !!t.over }; t.moves = []; }
+  if (t) { tableMemo = { hand: t, board: n?.board.length || 0, pot: n?.pot || 0, acts: { ...t.last }, over: !!t.over, bets: Object.fromEntries(Object.entries(t.bets || {}).map(([p, b]) => [p, b.n])) }; t.collect = {}; }
   return html;
 }
 
@@ -4423,22 +4484,10 @@ function hhView() {
 function hhDetail(h) {
   if (!h) return '<p class="hint" style="margin:0">Escolha uma mão da lista para ver a análise.</p>';
   const r = hhResults[h.id];
-  const pre = h.pre.filter(a => a.kind !== 'Fold').map(a => a.pos + ' ' + hhActLabel(a)).join(' · ') || 'todos foldaram';
-  const streets = ['flop', 'turn', 'river'].map((st, i) => {
-    const acts = h.post.filter(a => a.street === st);
-    if (h.board.length < 3 + i) return '';
-    const cards = i === 0 ? h.board.slice(0, 3) : [h.board[2 + i]];
-    return '<div class="hh-street"><b>' + st[0].toUpperCase() + st.slice(1) + '</b>' + '<span class="cards mini">' + cards.map(c => cardEl(c)).join('') + '</span>' +
-      '<span>' + (acts.map(a => (a.who === 'hero' ? '<b>Você</b>' : a.pos) + ' ' + hhActLabel(a)).join(' · ') || '—') + '</span></div>';
-  }).join('');
-  const p = hhPreRes[h.id], preSteps = hhPreSteps(h);
+  const p = hhPreRes[h.id], preSteps = hhPreSteps(h), ds = hhDs(h);
   const result = 'Resultado da mão: <b class="' + (h.net >= 0 ? 'g-best' : 'g-blunder') + '">' + (h.net >= 0 ? '+' : '') + num(h.net, 1) + ' bb</b>';
   let analysis = '';
   if (r?.status === 'ok') {
-    const nCards = { Flop: 3, Turn: 4, River: 5 };
-    const ds = [...preSteps, ...r.decisions.map(d => ({ ...d, label: d.real, board: h.board.slice(0, nCards[d.street]),
-      note: d.g ? (d.off ? 'No spot: ' + d.action + ' (tamanho mais parecido).' : '') : 'Sem nota: a sua mão já não está na linha do GTO neste ponto.',
-      link: 'javascript:hhOpenStudy(\'' + h.id + '\', [' + d.at.join(',') + '])' }))];
     analysis = '<h4 style="margin-top:16px">' + r.preset + '</h4>' + (ds.length ? handSummary(ds, { result }) : '<p class="hint">Nenhuma decisão sua no flop.</p>') +
       (!r.full && h.board.length > 3 ? '<div class="start" style="justify-content:flex-start"><button class="btn-primary" ' + (hhBusy ? 'disabled' : '') + ' onclick="hhFull(\'' + h.id + '\')">Analisar turn e river</button></div>' : '');
   } else if (r?.status === 'noflop') {
@@ -4452,7 +4501,7 @@ function hhDetail(h) {
   } else if (r?.status === 'unsup') analysis = '<p class="hint">Não há spot parecido na Biblioteca para esta situação.</p>';
   else if (r?.status === 'erro') analysis = '<p class="error">' + r.notes.join(' ') + '</p>';
   else analysis = '<p class="hint">Na fila para análise.</p>';
-  if (r?.status !== 'ok' && preSteps.length) analysis = handSummary(preSteps, { result }) + (hhEligible(h) ? analysis : '');
+  if (r?.status !== 'ok' && preSteps.length) analysis = handSummary(ds, { result }) + (hhEligible(h) ? analysis : '');
   if (p?.out) analysis = '<p class="hint">Pré-flop: ' + p.out + '.</p>' + analysis;
   if (preSteps.length && !p?.cash) analysis += '<div id="hhPfGrid" data-id="' + h.id + '"></div>';
   const lastPre = p?.cash && preSol && preNode(p.steps.at(-1).hist);
@@ -4463,7 +4512,6 @@ function hhDetail(h) {
     '<div><small>Posição</small><b>' + h.heroPos + '</b></div>' + (h.villainPos ? '<div><small>Contra</small><b>' + h.villainPos + '</b></div>' : '') +
     (eff ? '<div><small>Stack efetivo</small><b>' + num(eff, 1) + ' bb</b></div>' : '') + '<div><small>Resultado</small><b class="' + (h.net >= 0 ? 'g-best' : 'g-blunder') + '">' + (h.net >= 0 ? '+' : '') + num(h.net, 1) + ' bb</b></div></div>' +
     '<div id="hhReplay">' + hhReplayHtml(h) + '</div>' +
-    '<div class="hh-street"><b>Pré-flop</b><span>' + pre + '</span></div>' + streets +
     (r?.notes?.length ? '<p class="hint">' + r.notes.join(' ') + '</p>' : '') + analysis;
 }
 
@@ -4485,28 +4533,47 @@ function hhSteps(h) {
   }
   return { order, steps };
 }
+// Decisões da mão (pré e pós-flop) com o passo do replayer de cada uma: a k-ésima ação sua naquela street.
+function hhDs(h) {
+  const r = hhResults[h.id], nCards = { Flop: 3, Turn: 4, River: 5 };
+  const ds = [...hhPreSteps(h), ...(r?.status === 'ok' ? r.decisions.map(d => ({ ...d, label: d.real, board: h.board.slice(0, nCards[d.street]),
+    note: d.g ? (d.off ? 'No spot: ' + d.action + ' (tamanho mais parecido).' : '') : 'Sem nota: a sua mão já não está na linha do GTO neste ponto.',
+    link: 'javascript:hhOpenStudy(\'' + h.id + '\', [' + d.at.join(',') + '])' })) : [])];
+  const mine = {}, used = {};
+  hhSteps(h).steps.forEach((st, i) => { if (st.a?.pos === h.heroPos) (mine[st.street] ||= []).push(i); });
+  for (const d of ds) { const st = d.street === 'Pré-flop' ? 'pre' : d.street.toLowerCase(); used[st] = (used[st] ?? -1) + 1; d.rep = mine[st]?.[used[st]]; }
+  return ds;
+}
 function hhReplayState(h, upto) {
   const { order, steps } = hhSteps(h);
   const inv = Object.fromEntries(order.map(p => [p, 0])), street = Object.fromEntries(order.map(p => [p, 0]));
   const last = {}, folded = new Set();
+  let kinds = {};
   street.SB = 0.5; street.BB = 1;
   let board = 0;
   for (const st of steps.slice(1, upto + 1)) {
-    if (st.board) { for (const p of order) { inv[p] += street[p]; street[p] = 0; last[p] = folded.has(p) ? 'Fold' : ''; } board = st.board; continue; }
+    if (st.board) { for (const p of order) { inv[p] += street[p]; street[p] = 0; last[p] = folded.has(p) ? 'Fold' : ''; } board = st.board; kinds = {}; continue; }
     const a = st.a, p = a.pos;
+    kinds[p] = a.allin ? 'Allin' : a.kind;
     if (a.kind === 'Fold') folded.add(p);
     else if (a.kind === 'Raise') street[p] = a.amount;
     else if (a.kind === 'Call' || a.kind === 'Bet') street[p] += a.amount;
     last[p] = hhActLabel(a);
   }
   const pot = (h.ante || 0) + order.reduce((s, p) => s + inv[p] + street[p], 0);
-  return { order, steps, inv, street, last, folded, board, pot };
+  return { order, steps, inv, street, last, folded, board, pot, kinds };
 }
 function hhReplayHtml(h) {
-  if (hhRep.id !== h.id) hhRep = { id: h.id, step: 0 };
+  const ds = hhDs(h);
+  if (hhRep.id !== h.id) hhRep = { id: h.id, step: ds.find(d => d.g && d.rep != null)?.rep ?? 0 };
   const s = hhReplayState(h, hhRep.step), n = s.order.length, hi = s.order.indexOf(h.heroPos), stacks = h.stacks || [];
+  const cur0 = s.steps[hhRep.step], prev = cur0?.board ? hhReplayState(h, hhRep.step - 1) : null;
+  let bets = '';
   const seats = s.order.map((p, i) => {
     const ang = Math.PI / 2 + (i - hi) * 2 * Math.PI / n, x = 50 + 45 * Math.cos(ang), y = 50 + 44 * Math.sin(ang);
+    const k = s.kinds[p], amt = s.street[p], b = k === 'Fold' ? { kind: 'Fold' } : amt > 0 ? { kind: k === 'Allin' ? 'Allin' : 'Bet', amount: amt } : k === 'Check' ? { kind: 'Check' } : null;
+    if (b) bets += betSpot([x, y], b, cur0?.a?.pos === p ? 0 : null);
+    if (prev?.street[p] > 0) bets += potChip([x, y]);
     const left = stacks[i] != null ? stacks[i] - s.inv[p] - s.street[p] : null, me = p === h.heroPos;
     const turn = s.steps[hhRep.step]?.a?.pos === p;
     return '<div class="pseat ' + (me ? 'hero ' : '') + (s.folded.has(p) ? 'out ' : '') + (turn ? 'turn' : '') + '" style="left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + '%">' +
@@ -4515,10 +4582,37 @@ function hhReplayHtml(h) {
   }).join('');
   const total = s.steps.length - 1, cur = s.steps[hhRep.step];
   return '<div class="ptable hh-replay"><div class="felt">' + (s.board ? '<div class="cards">' + h.board.slice(0, s.board).map(c => cardEl(c, true)).join('') + '</div>' : '') +
-    '<div class="pill">Pote <b>' + num(s.pot, 1) + ' bb</b></div></div>' + seats + '</div>' +
+    '<div class="pill">Pote <b>' + num(s.pot, 1) + ' bb</b></div></div>' + seats + bets + '</div>' +
     '<div class="row-inline replay-ctl"><button onclick="hhRepGo(-999)" title="Início">⏮</button><button onclick="hhRepGo(-1)" title="Voltar">◀</button>' +
     '<span>' + (hhRep.step ? 'Passo ' + hhRep.step + ' de ' + total + ': ' : '') + '<b>' + (cur?.text || '') + '</b></span>' +
-    '<button onclick="hhRepGo(1)" title="Avançar">▶</button><button onclick="hhRepGo(999)" title="Fim">⏭</button></div>';
+    '<button onclick="hhRepGo(1)" title="Avançar">▶</button><button onclick="hhRepGo(999)" title="Fim">⏭</button></div>' +
+    hhDecisionHtml(h, ds) + hhTimeline(h, ds, s.steps);
+}
+// Na vez de uma decisão sua: o que você fez e o que o GTO faria.
+function hhDecisionHtml(h, ds) {
+  const d = ds.find(x => x.rep === hhRep.step);
+  if (d) return '<div class="rep-dec">' + stepCard({ ...d, rep: null }) + '</div>';
+  return ds.some(x => x.rep != null) ? '<p class="hint rep-hint">As ações com bolinha colorida são as suas decisões com nota: clique para ver o que o GTO faria.</p>' : '';
+}
+// Linha do tempo por street; clicar numa ação leva a mesa até ela.
+function hhTimeline(h, ds, steps) {
+  const gOf = Object.fromEntries(ds.filter(x => x.rep != null && x.g).map(x => [x.rep, x.g]));
+  const rows = [];
+  steps.forEach((st, i) => {
+    if (!i) return;
+    if (st.board || !rows.length) rows.push({ label: st.board ? st.text : 'Pré-flop', i, cards: st.board ? h.board.slice(st.board === 3 ? 0 : st.board - 1, st.board) : [], chips: [] });
+    if (st.board) return;
+    const a = st.a, me = a.pos === h.heroPos, g = gOf[i];
+    rows.at(-1).chips.push('<button class="tl-chip' + (me ? ' me' : '') + (a.kind === 'Fold' ? ' fold' : '') + (i === hhRep.step ? ' on' : i > hhRep.step ? ' later' : '') + '"' +
+      (g ? ' style="--gc:' + GRADE_COLOR[g] + '" title="' + gradeOf(g)[1] + '"' : '') + ' onclick="hhRepTo(' + i + ')">' + (g ? '<i></i>' : '') + (me ? 'Você' : a.pos) + ' · ' + hhActLabel(a) + '</button>');
+  });
+  return '<div class="timeline">' + rows.map(r => '<div class="tl-row"><button class="tl-st" onclick="hhRepTo(' + r.i + ')">' + r.label + '</button>' +
+    (r.cards.length ? '<span class="cards mini">' + r.cards.map(c => cardEl(c)).join('') + '</span>' : '') + '<div class="tl-chips">' + r.chips.join('') + '</div></div>').join('') + '</div>';
+}
+function hhRepTo(i, scroll) {
+  hhRep.step = i;
+  hhRepGo(0);
+  if (scroll) $('#hhReplay')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function hhRepGo(d) {
   const h = hhHands.find(x => x.id === hhRep.id);
@@ -4867,7 +4961,27 @@ function mixPick(freqs, colors, chosen) {
   return '<div class="mixpick"><div class="summary">' + mixBar(freqs, colors) + '</div><i style="left:' + (100 * left).toFixed(1) + '%"></i></div>';
 }
 
-// ds: [{ street, board, pot?, label, g, loss, freqs, evs, actions, chosen, mix?, rng?, rngA?, note?, link? }]
+// Card de uma decisão: nota, o que você fez, a melhor jogada (a mais usada pelo GTO) e cada ação lado a lado com frequência e EV.
+// d.rep (Analisar): passo do replayer; clicar no card leva a mesa até ele.
+const GRADE_COLOR = { best: 'var(--good)', correct: 'var(--good)', inacc: 'var(--warn)', mistake: 'var(--primary)', blunder: 'var(--primary)' };
+function stepCard(d) {
+  const head = '<div class="sum-step-head"><span class="street">' + d.street + '</span>' + (d.board?.length ? '<span class="cards mini">' + d.board.map(c => cardEl(c)).join('') + '</span>' : '') +
+    (d.pot ? '<small>pote ' + num(d.pot) + ' bb</small>' : '') + (d.tag || '') + '</div>';
+  const open = '<div class="sum-step"' + (d.g ? ' style="--gc:' + GRADE_COLOR[d.g] + '"' : '') + (d.rep != null ? ' onclick="hhRepTo(' + d.rep + ', true)" title="Ver na mesa"' : '') + '>';
+  const link = d.link ? '<small><a href="' + d.link + '" onclick="event.stopPropagation()">' + (d.linkText || 'Ver este ponto no Estudar') + '</a></small>' : '';
+  if (!d.g) return open + head + '<div>Você: <b>' + d.label + '</b></div><small>' + (d.note || 'Sem nota neste ponto.') + '</small>' + link + '</div>';
+  const colors = actionColors(d.actions), [, glabel, gcls] = gradeOf(d.g), good = d.g === 'best' || d.g === 'correct';
+  const top = d.freqs.indexOf(Math.max(...d.freqs));
+  return open + head +
+    '<div class="sum-verdict"><span class="grade ' + gcls + '">' + (good ? '✓ ' : '✗ ') + glabel + '</span>' + (d.loss > 0.005 ? '<b class="loss">−' + num(d.loss) + ' bb</b>' : '') + '</div>' +
+    '<div class="you-best"><div><small>Você fez</small><b>' + d.label + '</b><span>' + (d.mix ? 'seu mix: ' + d.actions.map((a, i) => actionLabel(a) + ' ' + pct(d.mix[i])).join(', ') : 'o GTO faz em ' + pct(d.freqs[d.chosen])) + '</span></div>' +
+    (top !== d.chosen || d.mix ? '<div class="best"><small>' + (good ? 'Mais usada pelo GTO' : 'Melhor era') + '</small><b>' + actionLabel(d.actions[top]) + '</b><span>GTO ' + pct(d.freqs[top]) + ' · EV ' + num(d.evs[top]) + '</span></div>' : '') + '</div>' +
+    '<div class="atiles">' + d.actions.map((a, i) => '<div class="atile' + (i === d.chosen ? ' you' : '') + (i === top ? ' atop' : '') + '" style="--c:' + colors[i] + ';--h:' + (100 * d.freqs[i]).toFixed(0) + '%"' +
+      (i === d.chosen ? ' title="Sua escolha"' : '') + '><i></i><b>' + actionLabel(a) + '</b><span>' + pct(d.freqs[i]) + '</span><small>EV ' + num(d.evs[i]) + '</small></div>').join('') + '</div>' +
+    (d.rng != null ? '<small>RNG ' + d.rng + ' pedia ' + actionLabel(d.actions[d.rngA]) + '.</small>' : '') + (d.note ? '<small>' + d.note + '</small>' : '') + link + '</div>';
+}
+
+// ds: [{ street, board, pot?, label, g, loss, freqs, evs, actions, chosen, mix?, rng?, rngA?, note?, link?, rep? }]
 function handSummary(ds, { result = '', extra = '' } = {}) {
   const graded = ds.filter(d => d.g);
   const lost = graded.reduce((s, d) => s + d.loss, 0);
@@ -4882,26 +4996,13 @@ function handSummary(ds, { result = '', extra = '' } = {}) {
   const wrong = graded.filter(d => d.loss > 0.005 || !['best', 'correct'].includes(d.g));
   const worst = wrong.reduce((w, d) => !w || d.loss > w.loss ? d : w, null);
   const tag = (d) => d === best && d !== worst ? '<span class="sum-tag good">melhor decisão</span>' : d === worst ? '<span class="sum-tag bad">pior decisão</span>' : '';
-  const boardMini = (cs) => '<span class="cards mini">' + cs.map(c => cardEl(c)).join('') + '</span>';
   const hl = (d, title, cls) => d ? '<div class="sum-hl-card ' + cls + '"><small>' + title + '</small><b>' + d.street + ': ' + d.label + '</b>' +
     '<span class="grade ' + gradeOf(d.g)[2] + '">' + gradeOf(d.g)[1] + (d.loss > 0.005 ? ' · −' + num(d.loss) + ' bb' : '') + '</span></div>' : '';
-  const step = (d) => {
-    if (!d.g) return '<li class="sum-step"><div class="sum-step-head"><span class="street">' + d.street + '</span>' + boardMini(d.board) + '<b>' + d.label + '</b></div><small>' + (d.note || 'Sem nota neste ponto.') + '</small></li>';
-    const colors = actionColors(d.actions), [, glabel, gcls] = gradeOf(d.g);
-    const maxEv = Math.max(...d.evs), bestA = d.evs.indexOf(maxEv);
-    return '<li class="sum-step"><div class="sum-step-head"><span class="street">' + d.street + '</span>' + boardMini(d.board) +
-      (d.pot ? '<small>pote ' + num(d.pot) + ' bb</small>' : '') + tag(d) + '<span class="grade ' + gcls + '">' + glabel + (d.loss > 0.005 ? ' · −' + num(d.loss) + ' bb' : '') + '</span></div>' +
-      '<div>Você: <b>' + d.label + '</b>' + (d.mix ? ' (seu mix: ' + d.actions.map((a, i) => actionLabel(a) + ' ' + pct(d.mix[i])).join(', ') + ')' : ' · o GTO faz isso em ' + pct(d.freqs[d.chosen])) + '</div>' +
-      mixPick(d.freqs, colors, d.chosen) +
-      '<small>' + d.actions.map((a, i) => (i === bestA ? '<b>' : '') + actionLabel(a) + ' ' + pct(d.freqs[i]) + ' · EV ' + num(d.evs[i]) + (i === bestA ? '</b>' : '')).join(' &nbsp;|&nbsp; ') + '</small>' +
-      (d.rng != null ? '<small>RNG ' + d.rng + ' pedia ' + actionLabel(d.actions[d.rngA]) + '.</small>' : '') +
-      (d.note ? '<small>' + d.note + '</small>' : '') + (d.link ? '<small><a href="' + d.link + '">' + (d.linkText || 'Ver este ponto no Estudar') + '</a></small>' : '') + '</li>';
-  };
   return '<div class="hand-sum"><div class="sum-head"><div><small>Resumo da mão</small><div class="grade ' + vcls + '" style="font-size:20px">' + verdict + '</div>' + (result ? '<div class="sum-result">' + result + '</div>' : '') + '</div>' +
     '<div class="sum-nums"><div><small>Decisões</small><b>' + graded.length + '</b></div><div><small>Acerto</small><b>' + (graded.length ? pct(good / graded.length) : '—') + '</b></div>' +
     '<div><small>EV perdido</small><b>' + num(lost) + ' bb</b></div></div></div>' +
     (best || worst ? '<div class="sum-hl">' + hl(best && best !== worst ? best : null, 'Melhor decisão', 'good') + hl(worst, 'Pior decisão', 'bad') + '</div>' : '') +
-    '<ol class="sum-steps">' + ds.map(step).join('') + '</ol>' + extra + '</div>';
+    '<div class="sum-steps">' + ds.map(d => stepCard({ ...d, tag: tag(d) })).join('') + '</div>' + extra + '</div>';
 }
 
 // Como a mão terminou no Treinar: fold, showdown (com o nome das mãos) ou fim da street.
