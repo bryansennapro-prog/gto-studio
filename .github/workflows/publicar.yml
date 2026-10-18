@@ -3,8 +3,9 @@
 #   1. roda os testes;
 #   2. resolve os spots da biblioteca, um preset por máquina, em paralelo (as situações de "wide" em
 #      spots.json se dividem em várias máquinas; com cache: só
-#      recalcula o que ainda não existe; para refazer tudo, aumente "version" em spots.json).
-#      Em pull requests só usa o cache da main: spots novos são calculados uma vez, na publicação;
+#      recalcula o que ainda não existe ou cujos ranges mudaram; para refazer tudo, aumente "version" em spots.json).
+#      Spots novos só são calculados nas execuções agendadas (3 por dia) e nas manuais; em push e pull request
+#      a biblioteca usa só o cache, e o site publica em poucos minutos;
 #   3. gera a tabela de equity pré-flop do Push/fold (com cache), compila o site (WebAssembly) e publica no Hugging Face Space.
 # Requer o secret HF_TOKEN (token "Write" do Hugging Face) em Settings > Secrets and variables > Actions.
 name: Publicar site
@@ -14,9 +15,12 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
-  # Toda noite (03:00 em Brasília) resolve os flops pedidos pela análise de mãos e publica.
+  # Três janelas por dia (03:00, 11:00 e 19:00 em Brasília) resolvem os spots que faltam, inclusive os flops
+  # pedidos pela análise de mãos, e publicam.
   schedule:
     - cron: '0 6 * * *'
+    - cron: '0 14 * * *'
+    - cron: '0 22 * * *'
 
 concurrency:
   group: publicar-${{ github.ref }}
@@ -100,7 +104,7 @@ jobs:
           LIBRARY_SHARD: ${{ matrix.preset.shard }}
           LIBRARY_MAX_NEW: '6'
           LIBRARY_DEADLINE_MIN: '300'
-          LIBRARY_ONLY_CACHED: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+          LIBRARY_ONLY_CACHED: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '0' || '1' }}
         run: cargo run --release --bin library -- deploy/library/spots.json spots "$PRESET"
       - uses: actions/upload-artifact@v4
         with:

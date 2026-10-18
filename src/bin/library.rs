@@ -31,6 +31,16 @@ struct Spec {
     /// Extra flops for some presets (preset -> number of CI machines that split them).
     #[serde(default)]
     wide: Option<Wide>,
+    /// Presets whose spots saved before the "ranges" fingerprint existed are solved again (their ranges changed).
+    #[serde(default)]
+    refresh: Vec<String>,
+}
+
+/// Fingerprint of what a preset's solution depends on (FNV-1a); spots saved with another one are solved again.
+fn fingerprint(pot: f64, stack: f64, oop: &str, ip: &str) -> String {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for b in format!("{pot}|{stack}|{oop}|{ip}").bytes() { h = (h ^ b as u64).wrapping_mul(0x100000001b3); }
+    format!("{h:016x}")
 }
 
 #[derive(Deserialize)]
@@ -102,6 +112,18 @@ fn main() -> Result<(), String> {
     }
     for name in spec.presets.iter().filter(|n| only.as_ref().is_none_or(|p| p == *n)) {
         let (pot, stack, oop, ip) = preset(html, name).ok_or(format!("preset não encontrado: {name}"))?;
+        let ranges = fingerprint(pot, stack, &oop, &ip);
+        // Ranges mudaram: os spots antigos desta situação saem (não são publicados; cada máquina limpa a sua cópia)
+        // e são resolvidos de novo quando houver tempo.
+        let stale = |s: &Value| s["preset"] == name.as_str()
+            && s.get("ranges").and_then(Value::as_str).map_or(spec.refresh.contains(name), |h| h != ranges);
+        let gone: Vec<String> = index.iter().filter(|s| stale(s)).filter_map(|s| s["file"].as_str().map(String::from)).collect();
+        if !gone.is_empty() {
+            println!("ranges mudaram em {name}: {} spots antigos saem e serão resolvidos de novo", gone.len());
+            for f in &gone { let _ = fs::remove_file(format!("{out}/{f}")); }
+            index.retain(|s| !stale(s));
+            fs::write(&index_path, serde_json::to_string_pretty(&index).unwrap()).map_err(|e| e.to_string())?;
+        }
         let wide = spec.wide.as_ref().filter(|w| w.presets.contains_key(name)).map_or(&[][..], |w| &w.boards[..]);
         let fixed: Vec<&String> = spec.boards.iter().chain(wide).collect();
         // Machine k of n solves every n-th fixed flop; the requested flops stay with machine 0.
@@ -160,7 +182,7 @@ fn main() -> Result<(), String> {
             index.push(json!({
                 "id": id, "preset": name, "board": board, "file": file, "bytes": bytes.len(),
                 "iterations": iterations, "exploitability_pct": expl, "bet": flop_bet, "raise": spec.raise,
-                "solve_seconds": started.elapsed().as_secs(), "report": report(&bytes)?, "extra": is_extra,
+                "solve_seconds": started.elapsed().as_secs(), "report": report(&bytes)?, "extra": is_extra, "ranges": ranges,
             }));
             fs::write(&index_path, serde_json::to_string_pretty(&index).unwrap()).map_err(|e| e.to_string())?;
             println!("  salvo: {file} ({:.1} MB, {}s)", bytes.len() as f64 / 1e6, started.elapsed().as_secs());

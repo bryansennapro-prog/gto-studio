@@ -809,10 +809,11 @@ const BET_COLORS = ['--bet1', '--bet2', '--bet3', '--bet4'];
 const ACTION_NAME = { Fold: 'Fold', Check: 'Check', Call: 'Call', Bet: 'Bet', Raise: 'Raise', Allin: 'All-in' };
 const PLAYER_DESC = { OOP: 'fora de posição', IP: 'em posição' };
 
-// Ranges aproximados de referência. Não são saída de solver pré-flop.
-// Torneio: ante de 1bb pago pelo BB (big blind ante), já somado ao pote.
+// Cash 100bb: ranges da solução pré-flop (aba Pré-flop), gerados por deploy/preflop/presets.mjs; não editar à mão.
+// Torneio: ranges aproximados de referência (não são saída de solver); ante de 1bb pago pelo BB, já somado ao pote.
 const CASH = 'Cash 100bb (6-max)', MTT = 'Torneio (ante 1bb no BB)';
 const PRESETS = [
+  // <cash> (deploy/preflop/presets.mjs)
   { group: CASH, name: 'BTN open vs BB call (pote simples)', pot: 5.5, stack: 97.5,
     oop: 'TT-22,AJs-A2s,AJo-A6o,KJs-K2s,KJo-K8o,QJs-Q4s,Q9o+,J6s+,J9o+,T6s+,T8o+,95s+,98o,85s+,87o,74s+,76o,63s+,65o,52s+,54o,43s',
     ip: '22+,A2s+,A2o+,K2s+,K8o+,Q4s+,Q9o+,J6s+,J9o+,T6s+,T9o,95s+,98o,85s+,74s+,64s+,53s+,43s' },
@@ -831,6 +832,7 @@ const PRESETS = [
   { group: CASH, name: 'BTN 3-bet vs CO call (pote 3-bet)', pot: 17.5, stack: 92,
     oop: 'JJ-77,AQs-ATs,AQo,KQs,KJs,QJs,JTs,T9s',
     ip: 'QQ+,AKs,AKo,AQs,AJs,A5s-A3s,KQs,KJs,K9s,QTs,J9s,T8s,76s,65s' },
+  // </cash>
   { group: MTT, name: '40bb · BTN open 2,2 vs BB call', pot: 5.9, stack: 37.8,
     oop: 'TT-22,AJs-A2s,AJo-A2o,KJs-K2s,KJo-K4o,QJs-Q2s,QJo-Q7o,J2s+,J7o+,T3s+,T7o+,93s+,96o+,84s+,86o+,73s+,75o+,63s+,65o,52s+,54o,42s+,32s',
     ip: '22+,A2s+,A2o+,K2s+,K7o+,Q4s+,Q9o+,J6s+,J9o+,T6s+,T9o,95s+,98o,85s+,74s+,64s+,53s+,43s' },
@@ -884,12 +886,14 @@ const PRESETS = [
 // Mesa de cada preset: profundidade, quem está fora de posição / em posição e a ação pré-flop.
 const SEATS = ['UTG', 'HJ', 'CO', 'BTN', 'SB', 'BB'];
 const TABLES = {
+  // <cash-mesas> (deploy/preflop/presets.mjs)
   'BTN open vs BB call (pote simples)': { depth: 100, oopSeat: 'BB', ipSeat: 'BTN', pre: [['BTN', 'Raise 2,5'], ['BB', 'Call']] },
   'CO open vs BB call (pote simples)': { depth: 100, oopSeat: 'BB', ipSeat: 'CO', pre: [['CO', 'Raise 2,5'], ['BB', 'Call']] },
   'UTG open vs BB call (pote simples)': { depth: 100, oopSeat: 'BB', ipSeat: 'UTG', pre: [['UTG', 'Raise 2,5'], ['BB', 'Call']] },
   'SB open vs BB call (pote simples)': { depth: 100, oopSeat: 'SB', ipSeat: 'BB', pre: [['SB', 'Raise 3'], ['BB', 'Call']] },
   'BB 3-bet vs BTN call (pote 3-bet)': { depth: 100, oopSeat: 'BB', ipSeat: 'BTN', pre: [['BTN', 'Raise 2,5'], ['BB', 'Raise 11'], ['BTN', 'Call']] },
   'BTN 3-bet vs CO call (pote 3-bet)': { depth: 100, oopSeat: 'CO', ipSeat: 'BTN', pre: [['CO', 'Raise 2,5'], ['BTN', 'Raise 8'], ['CO', 'Call']] },
+  // </cash-mesas>
   '40bb · BTN open 2,2 vs BB call': { depth: 40, oopSeat: 'BB', ipSeat: 'BTN', pre: [['BTN', 'Raise 2,2'], ['BB', 'Call']] },
   '40bb · CO open 2,2 vs BB call': { depth: 40, oopSeat: 'BB', ipSeat: 'CO', pre: [['CO', 'Raise 2,2'], ['BB', 'Call']] },
   '40bb · BB 3-bet vs BTN call': { depth: 40, oopSeat: 'BB', ipSeat: 'BTN', pre: [['BTN', 'Raise 2,2'], ['BB', 'Raise 9'], ['BTN', 'Call']] },

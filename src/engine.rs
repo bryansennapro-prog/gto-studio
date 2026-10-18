@@ -644,7 +644,7 @@ mod tests {
         let quoted: Vec<&str> = html.match_indices("oop: '").chain(html.match_indices("ip: '"))
             .map(|(i, m)| { let s = &html[i + m.len()..]; &s[..s.find('\'').unwrap()] })
             .collect();
-        assert_eq!(quoted.len(), 44, "22 presets x 2 ranges");
+        assert!(quoted.len() >= 2 && quoted.len() % 2 == 0, "cada preset tem os dois ranges");
         for r in quoted {
             r.parse::<Range>().unwrap_or_else(|e| panic!("{r}: {e}"));
         }
