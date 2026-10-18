@@ -112,6 +112,16 @@
   .sim-card:not(:disabled):hover .card { outline: 2px solid var(--primary); outline-offset: 1px; }
   .act-card.best { border-color: var(--ink); }
   .sim-advice { margin: 10px 0 8px; }
+  .compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 900px) { .compare { grid-template-columns: minmax(0, 1fr); } }
+  .runout { margin-top: 16px; }
+  .runout-table tbody tr { cursor: pointer; }
+  .runout-table td small { display: block; color: var(--muted); }
+  .runout-table .card { width: 26px; height: 34px; font-size: 13px; }
+  .summary.mini { height: 8px; margin: 2px 0; }
+  .fav-list { display: grid; gap: 12px; }
+  .fav textarea { width: 100%; min-height: 64px; }
+  .fav-note { background: var(--primary-soft); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 0 0 10px; white-space: pre-wrap; }
   .sim-table .pseat.pickable { cursor: pointer; }
   .sim-table .pseat.pickable:hover { border-color: var(--primary); }
   .pseat .dealer { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--ink); color: var(--bg); font-size: 10px; font-style: normal; vertical-align: 1px; }
@@ -967,8 +977,8 @@ function route() {
     else trainHub();
   }
   if (page === 'biblioteca') {
-    $('#libTabs').innerHTML = subTabs('#/biblioteca', [['', 'Spots'], ['relatorios', 'Relatórios']]);
-    if (sub === 'relatorios') reportsView(); else libraryView();
+    $('#libTabs').innerHTML = subTabs('#/biblioteca', [['', 'Spots'], ['relatorios', 'Relatórios'], ['favoritos', 'Favoritos']]);
+    if (sub === 'relatorios') reportsView(); else if (sub === 'favoritos') favsView(); else libraryView();
   }
   if (page === 'preflop') {
     $('#preTabs').innerHTML = subTabs('#/preflop', [['', 'Tabelas'], ['treinar', 'Treinar']]);
@@ -1245,7 +1255,10 @@ function copyLink() { navigator.clipboard?.writeText(location.href); $('#copyBtn
 let renderedNode = null, renderedTab = null, studyFresh = false;
 function render() {
   studyFresh = node !== renderedNode || tab !== renderedTab;
-  const tools = '<div class="row-inline"><a class="mini-btn" href="#/biblioteca">Trocar spot</a><button class="mini-btn" id="copyBtn" onclick="copyLink()">Copiar link</button></div>';
+  const isFav = spot?.id && favs().some(f => f.key === favKey());
+  const tools = '<div class="row-inline"><a class="mini-btn" href="#/biblioteca">Trocar spot</a><button class="mini-btn" id="copyBtn" onclick="copyLink()">Copiar link</button>' +
+    (spot?.id ? '<button class="mini-btn" onclick="favToggle()" title="Guardar este ponto da mão em Biblioteca › Favoritos">' + (isFav ? '★ Salvo' : '☆ Salvar') + '</button>' : '') +
+    (spot?.id && libraryIndex && node.type === 'action' && node.board.length === 3 ? '<button class="mini-btn" onclick="compare={base:node,picking:true};render()">Comparar</button>' : '') + '</div>';
   let left = '', right = '';
   if (node.type === 'terminal') {
     left = '<div class="empty"><p>Fim da mão: fold ou showdown.</p><button onclick="jump(' + (history.length - 1) + ')">Voltar uma decisão</button></div>';
@@ -1256,14 +1269,18 @@ function render() {
         const c = node.cards.find(x => x.card === r + s);
         return '<button class="s-' + s + '" ' + (c.possible ? '' : 'disabled') + ' onclick="go(' + c.id + ')">' + r + SUIT[s] + '</button>';
       })).join('') + '</div>';
+    left += runoutHtml();
     right = '<div class="overview"><span class="pill">Pote <b>' + num(node.pot) + ' bb</b></span></div><p class="hint">O navegador calcula a nova street quando você escolhe a carta.</p>';
   } else {
     const tabBtn = (k, l) => '<button class="' + (tab === k ? 'on' : '') + '" onclick="setTab(\'' + k + '\')">' + l + '</button>';
     const tabs = '<div class="tabs">' + tabBtn('strategy', 'Estratégia') + tabBtn('table', 'Tabela') + tabBtn('ranges', 'Ranges e equity') + tabBtn('report', 'Relatório') + '</div>';
     [left, right] = tab === 'ranges' ? rangesParts() : tab === 'table' ? tableParts() : tab === 'report' ? [reportParts(), ''] : strategyParts();
     left = tabs + left;
+    if (compare?.base === node) [left, right] = [compareHtml(), ''];
+    const note = isFav && favs().find(f => f.key === favKey())?.note;
+    if (note) right = '<p class="fav-note">📝 ' + esc(note) + '</p>' + right;
   }
-  const wide = node.type === 'action' && tab === 'report';
+  const wide = node.type === 'action' && (tab === 'report' || compare?.base === node);
   $('#main').innerHTML = actionLine(node, { tools, nav: true }) + '<div class="study-body' + (wide ? ' wide' : '') + '"><div>' + left + '</div><div class="study-right">' + right + '</div></div>';
   $('#main').classList.toggle('anim', studyFresh);
   renderedNode = node; renderedTab = tab;
@@ -1432,6 +1449,145 @@ function reportParts() {
     reportTable(spots, (s) => s.id === spot.id || flopKey(s.board) === flop, 'openReportSpot');
 }
 function openReportSpot(id) { tab = 'strategy'; openSpot(id); }
+
+// ---------- relatório de cartas (turn e river) ----------
+// Na escolha da carta: para cada carta possível, o que o primeiro a agir na street seguinte faz (mix e EV) e a equity
+// dos dois ranges. Num spot da Biblioteca, o turn de cada carta é resolvido no navegador (alguns segundos cada; dá para
+// parar e continuar de onde parou). O river já vem calculado junto com o turn, então sai na hora.
+let runout = null, runoutSort = 'card';   // runout: { key, rows, total, busy, stop, error }
+const runoutKey = () => (spot?.id || 'aberta') + '|' + histKey(node.history);
+async function nodeQuiet(history) {
+  if (BACKEND !== 'wasm') return api('/api/node', { history });
+  let r = await callWorker('node', { history });
+  if (r.type === 'resolve_needed') {
+    await callWorker('resolve', { prefix: r.prefix, card: r.card, limit_gb: browserLimitGb(), max_iterations: 300, target_pct: 0.5 });
+    r = await callWorker('node', { history });
+  }
+  return r;
+}
+async function runoutRun() {
+  const key = runoutKey(), base = node, cards = node.cards.filter(c => c.possible);
+  if (runout?.key !== key) runout = { key, rows: [], total: cards.length };
+  Object.assign(runout, { busy: true, stop: false, error: '' });
+  render();
+  for (const c of cards) {
+    if (runout.stop || runout.key !== key || curPage !== 'estudar' || node !== base) break;
+    if (runout.rows.some(r => r.id === c.id)) continue;
+    let n;
+    try { n = await nodeQuiet([...base.history, c.id]); } catch (e) { runout.error = e.message; break; }
+    const eq = Object.fromEntries((n.ranges || []).map(r => [r.player, r.equity]));
+    runout.rows.push(n.type === 'action' ? { id: c.id, card: c.card, player: n.player, actions: n.actions, freqs: n.summary, evs: n.summary_evs, eq } : { id: c.id, card: c.card, eq });
+    if (node === base && curPage === 'estudar') render();
+  }
+  runout.busy = false;
+  if (node === base && curPage === 'estudar') render();
+}
+// Parte de "aposta" do mix: tudo que não é check, call ou fold.
+const aggr = (r) => r.actions ? r.actions.reduce((s, a, i) => s + (['Bet', 'Raise', 'Allin'].includes(a.kind) ? r.freqs[i] : 0), 0) : 0;
+function runoutHtml() {
+  const street = node.board.length === 3 ? 'turn' : 'river', total = node.cards.filter(c => c.possible).length;
+  const r = runout?.key === runoutKey() ? runout : null;
+  const head = '<div class="panel runout"><div class="card-head"><h3>Relatório de cartas do ' + street + '</h3>' +
+    (r?.busy ? '<button class="mini-btn" onclick="runout.stop=true">Parar</button>' : r && r.rows.length < total ? '<button class="mini-btn" onclick="runoutRun()">Continuar</button>' : '') + '</div>';
+  if (!r) return head + '<p class="hint" style="margin-top:0">Para cada ' + street + ' possível: o que o primeiro a agir faz e a equity de cada range.' +
+    (street === 'turn' && spot?.id ? ' Cada carta é calculada no navegador (alguns segundos cada, alguns minutos no total; dá para parar).' : '') + '</p>' +
+    '<button class="btn-primary" onclick="runoutRun()">Calcular as ' + total + ' cartas</button></div>';
+  const RANKS_DESC = 'AKQJT98765432', SUITS = 'shdc';
+  const keyOf = { card: (x) => RANKS_DESC.indexOf(x.card[0]) * 4 + SUITS.indexOf(x.card[1]), bet: (x) => -aggr(x), oop: (x) => -(x.eq.OOP ?? 0), ip: (x) => -(x.eq.IP ?? 0) }[runoutSort];
+  const rows = [...r.rows].sort((a, b) => keyOf(a) - keyOf(b));
+  const actor = r.rows.find(x => x.player)?.player || 'OOP';
+  const avg = (f) => r.rows.length ? r.rows.reduce((s, x) => s + f(x), 0) / r.rows.length : 0;
+  const th = (k, l) => '<th class="' + (runoutSort === k ? 'on' : '') + '"><button onclick="runoutSort=\'' + k + '\';render()">' + l + '</button></th>';
+  return head + '<div class="overview"><span class="pill">' + r.rows.length + ' de ' + total + ' cartas' + (r.busy ? ' · calculando…' : '') + '</span>' +
+    '<span class="pill">' + actor + ' aposta em média <b>' + pct(avg(aggr)) + '</b></span>' +
+    '<span class="pill">Equity média OOP <b>' + pct(avg(x => x.eq.OOP ?? 0)) + '</b></span></div>' +
+    (r.error ? '<p class="error">' + r.error + '</p>' : '') +
+    '<div class="htable-wrap"><table class="htable runout-table"><thead><tr>' + th('card', 'Carta') + '<th>Estratégia do ' + actor + '</th>' + th('bet', 'Aposta') + th('oop', 'Equity OOP') + th('ip', 'Equity IP') + '</tr></thead><tbody>' +
+    rows.map(x => '<tr onclick="go(' + x.id + ')" title="Abrir esta carta"><td>' + cardEl(x.card) + '</td><td>' + (x.actions ? '<div class="summary mini">' + mixBar(x.freqs, actionColors(x.actions)) + '</div><small>' +
+      x.actions.map((a, i) => actionLabel(a) + ' ' + pct(x.freqs[i])).join(' · ') + '</small>' : '<small>sem decisão</small>') + '</td><td>' + pct(aggr(x)) + '</td><td>' + pct(x.eq.OOP ?? 0) + '</td><td>' + pct(x.eq.IP ?? 0) + '</td></tr>').join('') +
+    '</tbody></table></div><p class="hint">Clique numa carta para abrir. "Aposta" soma bet, raise e all-in do primeiro a agir.</p></div>';
+}
+
+// ---------- favoritos ----------
+// Pontos da árvore de spots da Biblioteca, com uma anotação; ficam no aparelho e vão junto na sincronização.
+const favs = () => store.get('gto-favoritos', []);
+const favKey = () => spot?.id && node ? spot.id + '|' + histKey(node.history) : null;
+const favWhere = (n) => n.path.map(s => s.card ? s.card : s.player + ' ' + actionLabel(s.action)).join(' · ') || 'início do flop';
+function favToggle() {
+  const k = favKey();
+  if (!k) return;
+  const list = favs(), i = list.findIndex(f => f.key === k);
+  if (i >= 0) list.splice(i, 1);
+  else list.push({ key: k, t: Date.now(), spotId: spot.id, label: spot.label, history: node.history, where: favWhere(node), note: '' });
+  store.set('gto-favoritos', list);
+  toast(i >= 0 ? 'Removido dos favoritos.' : 'Salvo em Biblioteca › Favoritos.');
+  setTimeout(() => toast(null), 1800);
+  render();
+}
+function favNote(k, text) {
+  store.set('gto-favoritos', favs().map(f => f.key === k ? { ...f, note: text } : f));
+}
+function favRemove(k) { store.set('gto-favoritos', favs().filter(f => f.key !== k)); favsView(); }
+async function favOpen(k) {
+  const f = favs().find(x => x.key === k);
+  await ensureLibrary();
+  const s = libraryIndex.find(x => x.id === f?.spotId);
+  if (!s) { toast('Esse spot não está mais na Biblioteca.'); setTimeout(() => toast(null), 2500); return; }
+  toast('Abrindo o spot…');
+  try { await loadSpot(s); } finally { toast(null); }
+  const h = studyHash(f.history);
+  if (location.hash === h) load(); else location.hash = h;
+}
+function favsView() {
+  const list = favs().slice().reverse();
+  $('#library').innerHTML = list.length ? '<div class="fav-list">' + list.map(f => '<div class="panel fav"><div class="card-head"><div><b>' + esc(f.label) + '</b><small class="hint" style="display:block">' + esc(f.where) + ' · ' +
+      new Date(f.t).toLocaleDateString('pt-BR') + '</small></div><div class="row-inline"><button class="btn-primary" onclick="favOpen(\'' + f.key + '\')">Abrir</button><button onclick="favRemove(\'' + f.key + '\')">Remover</button></div></div>' +
+      '<textarea placeholder="Anotação: o que estudar aqui, a dúvida, a mão real…" onchange="favNote(\'' + f.key + '\', this.value)">' + esc(f.note || '') + '</textarea></div>').join('') + '</div>'
+    : '<div class="empty"><p>Nenhum favorito ainda. No Estudar, clique em ☆ Salvar para guardar o ponto da mão que está vendo, com uma anotação.</p></div>';
+}
+
+// ---------- comparar dois spots ----------
+// O mesmo ponto da mão em dois spots da Biblioteca (outro flop da mesma situação, ou outra situação no mesmo flop), lado a lado.
+// O outro spot é aberto só para ler esse ponto; depois o spot atual volta.
+let compare = null;   // { base: nó do spot atual, picking } ou { base, a: {label, node}, b: {label, node}, note }
+const pathLabels = (n) => n.path.map(s => s.card || s.player + actionLabel(s.action)).join('|');
+function compareOptions() {
+  const flop = flopKey(node.board.join('')), same = libraryIndex.filter(s => s.preset === spot.preset && s.id !== spot.id);
+  const other = libraryIndex.filter(s => s.preset !== spot.preset && flopKey(s.board) === flop);
+  const opt = (s) => '<option value="' + s.id + '">' + (s.preset === spot.preset ? s.board.match(/../g).map(c => c[0] + SUIT[c[1]]).join(' ') + ' · ' + texture(s.board) : s.preset) + '</option>';
+  return (other.length ? '<optgroup label="Mesmo flop, outra situação">' + other.map(opt).join('') + '</optgroup>' : '') +
+    '<optgroup label="Mesma situação, outro flop">' + same.sort((a, b) => a.board.localeCompare(b.board)).map(opt).join('') + '</optgroup>';
+}
+async function compareRun(idB) {
+  const baseSpot = libraryIndex.find(x => x.id === spot.id), sB = libraryIndex.find(x => x.id === idB), A = node, labelA = spot.label;
+  if (!baseSpot || !sB) return;
+  toast('Abrindo o outro spot…');
+  let nb, note = '', labelB = '';
+  try {
+    await loadSpot(sB);
+    labelB = spot.label;
+    try {
+      nb = await api('/api/node', { history: A.history });
+      if (nb.type !== 'action' || pathLabels(nb) !== pathLabels(A)) throw new Error();
+    } catch { nb = await api('/api/node', { history: [] }); note = 'Essa linha não existe no outro spot (os tamanhos mudam com o pote); ele aparece no início do flop.'; }
+    await loadSpot(baseSpot);
+  } catch (e) { note = e.message; } finally { toast(null); }
+  compare = nb ? { base: A, a: { label: labelA, node: A }, b: { label: labelB, node: nb }, note } : null;
+  render();
+}
+function compareCol(c) {
+  const n = c.node, colors = actionColors(n.actions);
+  return '<div class="panel"><h4 style="margin-top:0">' + esc(c.label) + '</h4><div class="overview"><span class="pill">Pote <b>' + num(n.pot) + ' bb</b></span><span class="pill">Vez do <b>' + n.player + '</b></span></div>' +
+    '<div class="act-cards">' + n.actions.map((a, i) => '<div class="act-card" style="--c:' + colors[i] + '"><b>' + actionLabel(a) + '</b><strong>' + pct(n.summary[i]) + '</strong><small>EV ' + num(n.summary_evs[i]) + '</small></div>').join('') + '</div>' +
+    '<div class="grid">' + n.grid.map(cell => { const h = Math.min(1, cell.weight / maxCombos(cell.hand));
+      return '<div class="cell ' + (cell.weight > 0 ? '' : 'dead') + '" title="' + cell.hand + '"><div class="fill" style="height:' + (100 * h) + '%">' + (cell.weight > 0 ? mixBar(cell.freqs, colors) : '') + '</div><span class="lbl">' + cell.hand + '</span></div>'; }).join('') + '</div></div>';
+}
+function compareHtml() {
+  if (compare.picking) return '<div class="panel"><h3 style="margin-top:0">Comparar com outro spot</h3><p class="hint" style="margin-top:0">Mesmo ponto da mão (' + esc(favWhere(node)) + ') no outro spot, lado a lado.</p>' +
+    '<select id="cmpPick">' + compareOptions() + '</select><div class="row-inline" style="margin-top:10px"><button class="btn-primary" onclick="compareRun($(\'#cmpPick\').value)">Comparar</button><button onclick="compare=null;render()">Cancelar</button></div></div>';
+  return '<div class="row-inline" style="margin-bottom:10px"><button class="mini-btn" onclick="compare={base:node,picking:true};render()">Trocar o outro spot</button><button class="mini-btn" onclick="compare=null;render()">Fechar comparação</button></div>' +
+    (compare.note ? '<p class="hint">' + compare.note + '</p>' : '') + '<div class="compare">' + compareCol(compare.a) + compareCol(compare.b) + '</div>';
+}
 
 // ---------- nodelock ----------
 // Trava a estratégia do jogador da vez neste ponto e resolve de novo: o resto da árvore se ajusta a ela.
@@ -3201,13 +3357,14 @@ async function simView() {
 // (deploy/supabase/sync.sql). Histórico e resultados se juntam; os drills ficam com a versão mais nova.
 // Projeto Supabase do GTO Studio; a chave publishable é pública por natureza e só chama sync_get/sync_put.
 const SYNC = { url: 'https://maqfbjjfurikflhodbzo.supabase.co', key: 'sb_publishable_UyLcLs_tfnGyzLAnruKPbw_hscvYYuH' };
-const SYNC_KEYS = ['gto-treino-historico', 'gto-drills', 'gto-drills-resultados', 'gto-historico-limpo'];
+const SYNC_KEYS = ['gto-treino-historico', 'gto-drills', 'gto-drills-resultados', 'gto-historico-limpo', 'gto-favoritos'];
 let syncTimer = null, syncing = false, syncState = '';
 const syncCode = () => SYNC.url ? store.get('gto-sync-code', null) : null;
 
 function onStoreSet(key) {
   if (syncing || !SYNC_KEYS.includes(key)) return;
   if (key === 'gto-drills') store.set('gto-drills-mod', Date.now());
+  if (key === 'gto-favoritos') store.set('gto-favoritos-mod', Date.now());
   if (!syncCode()) return;
   clearTimeout(syncTimer);
   syncTimer = setTimeout(syncNow, 4000);
@@ -3225,6 +3382,7 @@ async function syncCall(fn, body) {
 const localData = () => ({
   v: 1, hands: store.get('gto-treino-historico', []), results: store.get('gto-drills-resultados', []),
   drills: store.get('gto-drills', []), drillsAt: store.get('gto-drills-mod', 0), cleared: store.get('gto-historico-limpo', 0),
+  favs: store.get('gto-favoritos', []), favsAt: store.get('gto-favoritos-mod', 0),
 });
 function mergeData(a, b) {
   if (!b) return a;
@@ -3234,8 +3392,9 @@ function mergeData(a, b) {
     for (const e of [...(x || []), ...(y || [])]) m.set(`${e.t}|${e.combo ?? e.name}`, e);
     return [...m.values()].filter(e => e.t > cleared).sort((p, q) => p.t - q.t).slice(-n);
   };
-  const newer = (b.drillsAt || 0) > (a.drillsAt || 0) ? b : a;
-  return { v: 1, hands: union(a.hands, b.hands, 500), results: union(a.results, b.results, 50), drills: newer.drills || [], drillsAt: newer.drillsAt || 0, cleared };
+  const newer = (b.drillsAt || 0) > (a.drillsAt || 0) ? b : a, newerFav = (b.favsAt || 0) > (a.favsAt || 0) ? b : a;
+  return { v: 1, hands: union(a.hands, b.hands, 500), results: union(a.results, b.results, 50), drills: newer.drills || [], drillsAt: newer.drillsAt || 0, cleared,
+    favs: newerFav.favs || [], favsAt: newerFav.favsAt || 0 };
 }
 
 async function syncNow() {
@@ -3251,6 +3410,8 @@ async function syncNow() {
     store.set('gto-drills', merged.drills);
     store.set('gto-drills-mod', merged.drillsAt);
     store.set('gto-historico-limpo', merged.cleared);
+    store.set('gto-favoritos', merged.favs);
+    store.set('gto-favoritos-mod', merged.favsAt);
     syncing = false;
     handLog = merged.hands;
     await syncCall('sync_put', { code, payload: merged });
@@ -3271,7 +3432,7 @@ function syncPanel() {
   el.innerHTML = `<div class="panel" style="margin-top:24px"><h4>Sincronizar celular e PC</h4>${code
     ? `<p style="margin-top:0">Este aparelho está ligado ao código <b class="code">${code}</b>. Digite o mesmo código no outro aparelho.</p>
       <div class="row-inline"><button onclick="syncNow()">Sincronizar agora</button><button onclick="syncLeave()">Desligar este aparelho</button></div>`
-    : `<p class="hint" style="margin-top:0">Leva o histórico de treino e os seus drills entre os aparelhos, sem login. Crie um código aqui e digite o mesmo no outro aparelho.</p>
+    : `<p class="hint" style="margin-top:0">Leva o histórico de treino, os seus drills e os favoritos entre os aparelhos, sem login. Crie um código aqui e digite o mesmo no outro aparelho.</p>
       <div class="row-inline"><button class="btn-primary" onclick="syncCreate()">Criar código</button>
       <input id="syncInput" placeholder="Ou digite o código do outro aparelho"><button onclick="syncJoin()">Entrar</button></div>`}
     ${syncState ? `<p class="hint">${syncState}</p>` : ''}</div>`;
