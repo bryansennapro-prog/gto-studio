@@ -112,6 +112,9 @@
   .sim-card:not(:disabled):hover .card { outline: 2px solid var(--primary); outline-offset: 1px; }
   .act-card.best { border-color: var(--ink); }
   .sim-advice { margin: 10px 0 8px; }
+  .sim-table .pseat.pickable { cursor: pointer; }
+  .sim-table .pseat.pickable:hover { border-color: var(--primary); }
+  .pseat .dealer { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--ink); color: var(--bg); font-size: 10px; font-style: normal; vertical-align: 1px; }
   .s-c { background: #2f8a4f; } .s-d { background: #2a64c4; } .s-h { background: #c43a3a; } .s-s { background: #3b4150; }
   .pill { color: var(--muted); }
   .pill b { color: var(--ink); }
@@ -2452,7 +2455,7 @@ document.addEventListener('keydown', (e) => {
     }
   }
   if (curPage === 'treinar' && sub === 'montar' && sim && d != null && !simBusy) {
-    if (sim.stage === 'pre' && preSol && sim.hole.length === 2) { const n = preNode(sim.preHist); if (n?.player === sim.seat && d < n.actions.length) return simPreAct(d); }
+    if (sim.stage === 'pre' && preSol && sim.hole.length === 2) { const n = preNode(sim.preHist); if (n?.player === sim.seat && d < n.actions.length) return simPreAct(n.actions[d]); }
     if (sim.stage === 'post' && sim.node?.player === sim.heroP && d < sim.node.actions.length) return simPostAct(d);
   }
   if (curPage === 'treinar' && sub === 'jogar') {
@@ -2894,14 +2897,28 @@ async function preTrainView() {
 }
 
 // ---------- Treinar: montar mão ----------
-// Estudo em prática simulada: você escolhe as cartas no painel e o que cada jogador fez; em cada decisão sua aparece o
-// que a solução faz com a sua mão. Pré-flop: solução da aba Pré-flop (cash 100bb). Pós-flop: o spot da Biblioteca com
-// as mesmas cadeiras e o mesmo tipo de pote, no flop escolhido (ou resolvido no aparelho, se ainda não existir).
+// Estudo em prática simulada: você escolhe o seu assento na mesa, as cartas no painel e o que cada jogador fez; em cada
+// decisão sua aparece o que a solução faz com a sua mão. Pré-flop (cash 100bb): você marca as ações com as mesmas regras e
+// tamanhos do solver pré-flop, e a sua decisão mostra o nó da solução da aba Pré-flop (quando ela já está calculada).
+// Pós-flop: o spot da Biblioteca com as mesmas cadeiras e o mesmo tipo de pote, no flop escolhido (ou resolvido no aparelho).
+// "Próxima mão" mantém o seu assento e passa o botão para a esquerda, como numa mesa de verdade.
 let sim = null, simUndo = [], simBusy = '';
+const SIM_CHAIRS = [[27, 95], [5, 50], [27, 5], [73, 5], [95, 50], [73, 95]];   // cadeiras em sentido horário
+const SIM_FROM_BTN = ['BTN', 'SB', 'BB', 'UTG', 'HJ', 'CO'];
+const SIM_POST = [2, 3, 4, 5, 0, 1];   // ordem de ação no pós-flop, por posição (UTG … BB)
+const simPosOf = (chair, btn) => SIM_FROM_BTN[(chair - btn + 6) % 6];
 function simNew(format) {
-  sim = { format, stage: format === 'cash' ? 'seat' : 'preset', seat: null, preHist: [], hole: [], board: [], preset: null, heroP: 'OOP',
-    history: [], map: null, combo: null, log: [], msg: '' };
+  sim = { format, stage: format === 'cash' ? 'seat' : 'preset', chair: null, btn: 3, seat: null, preHist: [], hole: [], board: [], preset: null,
+    heroP: 'OOP', history: [], map: null, combo: null, log: [], msg: '' };
   simUndo = [];
+  simView();
+}
+// Próxima mão: mesmo assento, botão uma cadeira à esquerda; as cartas e as ações recomeçam.
+function simNextHand() {
+  const { format, chair } = sim, btn = (sim.btn + 1) % 6;
+  simNew(format);
+  if (chair == null) return;
+  Object.assign(sim, { chair, btn, seat: simPosOf(chair, btn), stage: 'pre' });
   simView();
 }
 const simSave = () => { simUndo.push(JSON.stringify(sim)); if (simUndo.length > 60) simUndo.shift(); };
@@ -2914,12 +2931,94 @@ const simHandClass = (hole) => {
   const [c1, c2] = hole.map(parseCard), hi = Math.max(c1 >> 2, c2 >> 2), lo = Math.min(c1 >> 2, c2 >> 2), row = 12 - hi, col = 12 - lo;
   return hi === lo ? row * 13 + row : (c1 & 3) === (c2 & 3) ? row * 13 + col : col * 13 + row;
 };
+
+// ---- pré-flop marcado à mão (mesmas regras do deploy/preflop/solve.mjs)
+function simPreState(hist) {
+  const st = { inv: [0, 0, 0, 0, 0.5, 1], folded: Array(6).fill(false), bet: 1, level: 0, raiser: 5, callers: 0, pending: [0, 1, 2, 3, 4, 5], acts: SEATS.map(() => []) };
+  hist.forEach((x, i) => {
+    const [s, a] = x.split(':'), p = SEATS.indexOf(s);
+    st.acts[p].push(simActLabel(a, hist.slice(0, i)));
+    st.pending = st.pending.filter(q => q !== p);
+    if (a === 'F') st.folded[p] = true;
+    else if (a === 'C' || a === 'X') { st.inv[p] = st.bet; if (st.level) st.callers++; }
+    else {
+      const to = a === 'A' ? 100 : Number(a.slice(1));
+      Object.assign(st, { bet: to, level: st.level + 1, raiser: p, callers: 0 });
+      st.inv[p] = to;
+      st.pending = [];
+      for (let k = 1; k < 6; k++) { const q = (p + k) % 6; if (!st.folded[q]) st.pending.push(q); }
+    }
+  });
+  st.live = SEATS.map((_, p) => p).filter(p => !st.folded[p]);
+  st.pot = st.inv.reduce((x, y) => x + y, 0);
+  return st;
+}
+const simActLabel = (a, hist) => a === 'X' ? 'Check' : a === 'C' && !preRaises(hist).length ? 'Limp' : preLabel(a, hist);
+function simRaiseTo(st, p) {
+  if (st.level === 0) return p === 4 ? 3 : 2.5;
+  if (st.level >= 3) return 100;
+  const ip = SIM_POST[p] > SIM_POST[st.raiser], r = (x) => Math.round(x * 2) / 2;
+  return Math.min(100, st.level === 1 ? r(st.bet * (ip ? 3.2 : 4.4) + st.callers * st.bet) : r(st.bet * (ip ? 2.2 : 2.5)));
+}
+// Ações possíveis de quem decide: fold, check/call (ou limp), raise no tamanho do solver e all-in.
+function simOptions(st, p) {
+  const out = [];
+  if (st.bet > st.inv[p]) out.push('F', 'C'); else out.push('X');
+  if (st.bet < 100) { const to = simRaiseTo(st, p); out.push(to >= 100 ? 'A' : 'R' + to); if (to < 100 && st.level >= 1) out.push('A'); }
+  return out;
+}
+function simPreAct(code) {
+  const st = simPreState(sim.preHist), p = st.pending[0], s = SEATS[p];
+  if (p == null || sim.stage !== 'pre') return;
+  simSave();
+  const node = preSol && preNode(sim.preHist);
+  const entry = { street: 'Pré-flop', who: s === sim.seat ? 'Você' : s, action: simActLabel(code, sim.preHist) };
+  if (s === sim.seat && node?.player === s && sim.hole.length === 2) {
+    const k = simHandClass(sim.hole);
+    Object.assign(entry, { gto: node.strat[k].map(x => x / 1000), evs: node.ev[k], actions: node.actions.map(a => preLabel(a, sim.preHist)), chosen: node.actions.indexOf(code) });
+  }
+  sim.log.push(entry);
+  sim.preHist = [...sim.preHist, s + ':' + code];
+  simAfterPre();
+}
+function simFoldToMe() {
+  simSave();
+  let st;
+  const folded = [];
+  while ((st = simPreState(sim.preHist)).pending.length && SEATS[st.pending[0]] !== sim.seat && st.live.length > 1) {
+    const s = SEATS[st.pending[0]];
+    folded.push(s);
+    sim.preHist = [...sim.preHist, s + ':F'];
+  }
+  if (folded.length) sim.log.push({ street: 'Pré-flop', who: folded.join(', '), action: 'Fold' });
+  simAfterPre();
+}
+function simAfterPre() {
+  const s = sim, st = simPreState(s.preHist), done = (m) => { s.stage = 'done'; s.msg = m; simView(); };
+  if (st.live.length === 1) return done(SEATS[st.live[0]] === s.seat ? 'Todos desistiram: você leva o pote.' : 'A mão terminou no pré-flop: o ' + SEATS[st.live[0]] + ' leva o pote.');
+  if (st.pending.length) return simView();
+  if (!st.live.includes(SEATS.indexOf(s.seat))) return done('Você saiu da mão no pré-flop.');
+  if (st.bet >= 100) return done('All-in no pré-flop: o resto da mão é só equity, sem decisões.');
+  if (st.live.length > 2) return done('Pote com ' + st.live.length + ' jogadores no flop: a Biblioteca só tem potes com dois jogadores.');
+  const [oop, ip] = st.live.map(p => SEATS[p]).sort((a, b) => SIM_POST[SEATS.indexOf(a)] - SIM_POST[SEATS.indexOf(b)]);
+  const name = Object.keys(TABLES).find(p => TABLES[p].depth === 100 && TABLES[p].oopSeat === oop && TABLES[p].ipSeat === ip &&
+    TABLES[p].pre.filter(x => x[1].startsWith('Raise')).length === st.level);
+  if (!name) return done(oop + ' contra ' + ip + (st.level === 0 ? ' em pote limpado' : ' (' + ['', 'pote simples', 'pote 3-bet', 'pote 4-bet'][st.level] + ')') + ' ainda não tem situação pós-flop na Biblioteca.');
+  Object.assign(s, { preset: name, heroP: oop === s.seat ? 'OOP' : 'IP', stage: 'flop' });
+  simView();
+}
+function simSetChair(i) {
+  if (sim.preHist.length) return;
+  simSave();
+  Object.assign(sim, { chair: i, seat: simPosOf(i, sim.btn), stage: 'pre' });
+  simView();
+}
+
 // O que falta escolher no painel de cartas.
 function simWant() {
   const s = sim;
   if (!s) return null;
-  const n = s.stage === 'pre' && preSol ? preNode(s.preHist) : null;
-  if (s.hole.length < 2 && (s.stage === 'seat' || s.stage === 'preset' || (s.stage === 'pre' && n?.player === s.seat))) return { n: 2 - s.hole.length, label: 'as suas 2 cartas' };
+  if (s.hole.length < 2 && ['seat', 'pre', 'preset'].includes(s.stage)) return { n: 2 - s.hole.length, label: 'as suas 2 cartas' };
   if (s.stage === 'flop') return { n: 3 - s.board.length, label: 'o flop' };
   if (s.stage === 'card') return { n: 1, label: s.board.length === 3 ? 'o turn' : 'o river' };
   return null;
@@ -2940,57 +3039,7 @@ async function simPick(c) {
   simView();
 }
 
-// Pré-flop (cash): cada jogador age na ordem; quem decide é você (com a recomendação) ou quem você escolher.
-function simPreAct(i) {
-  const n = preNode(sim.preHist);
-  simSave();
-  if (n.player === sim.seat) {
-    const k = simHandClass(sim.hole), s = n.strat[k].map(x => x / 1000);
-    sim.log.push({ street: 'Pré-flop', who: 'Você', action: preLabel(n.actions[i], sim.preHist), gto: s, evs: n.ev[k], actions: n.actions.map(a => preLabel(a, sim.preHist)), chosen: i });
-  } else sim.log.push({ street: 'Pré-flop', who: n.player, action: preLabel(n.actions[i], sim.preHist) });
-  sim.preHist = [...sim.preHist, n.player + ':' + n.actions[i]];
-  simAfterPre();
-}
-function simSetSeat(p) {
-  simSave();
-  Object.assign(sim, { seat: p, stage: 'pre', preHist: [], log: sim.log.filter(x => x.street !== 'Pré-flop') });
-  if (sim.manualPre || p === 'BB') return simView();
-  simFoldToMe(false);
-}
-// Volta para antes da sua decisão e deixa marcar o que cada um fez (alguém abriu, 3-bet…).
-function simChangeBefore() {
-  simSave();
-  Object.assign(sim, { preHist: [], manualPre: true, log: sim.log.filter(x => x.street !== 'Pré-flop') });
-  simView();
-}
-function simFoldToMe(save = true) {
-  if (save) simSave();
-  let n;
-  const folded = [];
-  while ((n = preNode(sim.preHist)) && n.player !== sim.seat && n.actions.includes('F')) {
-    folded.push(n.player);
-    sim.preHist = [...sim.preHist, n.player + ':F'];
-  }
-  if (folded.length) sim.log.push({ street: 'Pré-flop', who: folded.join(', '), action: 'Fold' });
-  simAfterPre();
-}
-function simAfterPre() {
-  const s = sim, n = preNode(s.preHist);
-  if (n) return simView();
-  const parent = preNode(s.preHist.slice(0, -1)), a = s.preHist.at(-1).split(':')[1], end = parent?.ends[parent.actions.indexOf(a)];
-  if (!end) { s.stage = 'done'; s.msg = 'Essa linha é rara e não está guardada na solução pré-flop.'; return simView(); }
-  if (end.win) { s.stage = 'done'; s.msg = end.win === s.seat ? 'Todos desistiram: você leva o pote.' : 'A mão terminou no pré-flop: o ' + end.win + ' leva o pote.'; return simView(); }
-  if (end.oop !== s.seat && end.ip !== s.seat) { s.stage = 'done'; s.msg = 'Você saiu da mão no pré-flop.'; return simView(); }
-  if (end.ctx === 'allin') { s.stage = 'done'; s.msg = 'All-in no pré-flop: o resto da mão é só equity, sem decisões.'; return simView(); }
-  const raises = preRaises(s.preHist).length;
-  const name = Object.keys(TABLES).find(p => TABLES[p].depth === 100 && TABLES[p].oopSeat === end.oop && TABLES[p].ipSeat === end.ip &&
-    TABLES[p].pre.filter(x => x[1].startsWith('Raise')).length === raises);
-  if (!name) { s.stage = 'done'; s.msg = end.oop + ' contra ' + end.ip + ' (' + { srp: 'pote simples', '3bet': 'pote 3-bet', '4bet': 'pote 4-bet' }[end.ctx] + ') ainda não tem situação pós-flop na Biblioteca.'; return simView(); }
-  Object.assign(s, { preset: name, heroP: end.oop === s.seat ? 'OOP' : 'IP', stage: 'flop' });
-  simView();
-}
-
-// Pós-flop: abre o spot do flop escolhido (ou resolve no aparelho) e segue a árvore.
+// ---- pós-flop: abre o spot do flop escolhido (ou resolve no aparelho) e segue a árvore
 async function simLoadFlop(solve = false) {
   const s = sim, board = s.board.join('');
   await ensureLibrary();
@@ -3034,7 +3083,7 @@ function simAdvice(actions, freqs, evs, colors, onclick) {
   const mixed = freqs.filter(f => f >= 0.05).length > 1;
   return '<div class="sim-advice"><b>' + (mixed ? 'A solução mistura: ' + actions.map((a, i) => freqs[i] >= 0.05 ? a + ' ' + pct(freqs[i]) : '').filter(Boolean).join(' · ')
       : 'Melhor: ' + actions[best]) + '</b></div>' +
-    '<div class="act-cards">' + actions.map((a, i) => '<button class="act-card' + (i === best ? ' best' : '') + '" style="--c:' + colors[i] + '" onclick="' + onclick + '(' + i + ')">' +
+    '<div class="act-cards">' + actions.map((a, i) => '<button class="act-card' + (i === best ? ' best' : '') + '" style="--c:' + colors[i] + '" onclick="' + onclick(i) + '">' +
       (i < 9 ? '<kbd>' + (i + 1) + '</kbd>' : '') + '<b>' + a + '</b><strong>' + pct(freqs[i]) + '</strong><small>EV ' + num(evs[i]) + ' bb</small></button>').join('') + '</div>' +
     '<p class="hint">Clique na ação que você escolhe (pode ser outra). EV em bb.</p>';
 }
@@ -3046,44 +3095,65 @@ function simDeck() {
       return '<button class="sim-card' + (used.has(c) ? ' used' : '') + '" ' + (used.has(c) || !want ? 'disabled' : '') + ' onclick="simPick(\'' + c + '\')" aria-label="' + c + '">' + cardEl(c) + '</button>';
     }).join('')).join('') + '</div></div>';
 }
+// Mesa: 6 cadeiras com a posição de cada uma (pelo botão), stack, última ação e as suas cartas.
+function simTable() {
+  const s = sim, pre = simPreState(s.preHist), post = ['post', 'card', 'done'].includes(s.stage) && s.preset;
+  const turn = s.stage === 'pre' && pre.pending.length ? SEATS[pre.pending[0]] : post && s.node?.type === 'action' ? s.seatOf?.[s.node.player] : null;
+  const lastPost = {};
+  for (const x of s.log) if (x.street !== 'Pré-flop' && x.who !== 'Board' && x.who !== 'Carta') lastPost[x.who === 'Você' ? s.seat : x.who] = x.action;
+  const pick = s.format === 'cash' && !s.preHist.length && ['seat', 'pre'].includes(s.stage);
+  const felt = (s.board.length ? '<div class="cards">' + s.board.map(c => cardEl(c, true)).join('') + '</div>' : '') +
+    '<div class="pill">Pote <b>' + num(post && s.node ? s.node.pot : pre.pot) + ' bb</b></div>' +
+    (pick ? '<small class="hint" style="margin:0">' + (s.chair == null ? 'Clique no seu assento' : 'Clique em outro assento para trocar') + '</small>' : '');
+  return '<div class="ptable sim-table"><div class="felt">' + felt + '</div>' + SIM_CHAIRS.map(([x, y], i) => {
+    const pos = simPosOf(i, s.btn), p = SEATS.indexOf(pos), me = i === s.chair;
+    const out = pre.folded[p] || (post && !Object.values(s.seatOf || {}).includes(pos) && s.preset);
+    const act = post ? lastPost[pos] : pre.acts[p].at(-1);
+    return '<div class="pseat ' + (me ? 'hero ' : '') + (out ? 'out ' : '') + (pos === turn ? 'turn ' : '') + (pick ? 'pickable' : '') + '" style="left:' + x + '%;top:' + y + '%"' +
+      (pick ? ' onclick="simSetChair(' + i + ')"' : '') + '><b>' + (me ? 'Você · ' : '') + pos + (pos === 'BTN' ? ' <i class="dealer">D</i>' : '') + '</b>' +
+      '<span>' + bbNum(100 - pre.inv[p]) + ' bb</span>' + (act ? '<span class="act">' + act + '</span>' : '') +
+      (me && s.hole.length ? '<span class="hole' + (x > 80 ? ' left' : '') + (y > 60 ? ' up' : '') + '">' + s.hole.map(c => cardEl(c, true)).join('') + '</span>' : '') + '</div>';
+  }).join('') + '</div>';
+}
 
 async function simView() {
   const el = $('#trainer');
   if (!sim) {
     el.innerHTML = crumb('Montar mão') + '<div class="panel"><h3 style="margin-top:0">Montar uma mão para estudar</h3>' +
-      '<p>Você escolhe as suas cartas, o flop, o turn e o river num painel e diz o que cada jogador fez. Em cada decisão sua, o sistema mostra o que a solução faz com a sua mão e o EV de cada opção.</p>' +
+      '<p>Você escolhe o seu assento na mesa, as suas cartas, o flop, o turn e o river e marca o que cada jogador fez. Em cada decisão sua, o sistema mostra o que a solução faz com a sua mão e o EV de cada opção.</p>' +
       '<div class="row-inline"><button class="btn-primary" onclick="simNew(\'cash\')">Cash 6-max 100bb</button><button onclick="simNew(\'mtt\')">Torneio (escolher a situação)</button></div>' +
       '<p class="hint">É estudo em prática simulada. Usar qualquer ferramenta durante uma partida é proibido nos sites e nos torneios ao vivo.</p></div>';
     return;
   }
   const s = sim;
-  if (s.format === 'cash' && !preSol && s.stage === 'seat') { try { await preLoad(); } catch {} }
+  if (s.preset) { const t = TABLES[s.preset]; s.seatOf = { OOP: t?.oopSeat || 'OOP', IP: t?.ipSeat || 'IP' }; }
+  if (s.format === 'cash' && !preSol) { try { await preLoad(); } catch {} }
   let main = '';
   if (s.stage === 'seat') {
-    main = '<p>' + (s.hole.length < 2 ? 'Escolha as suas 2 cartas no painel e a sua posição.' : 'Suas cartas: ' + '<span class="cards mini">' + comboCards(s.hole.join(''), false) + '</span>. Agora a sua posição.') + '</p>' +
-      '<div class="seg">' + SEATS.map(p => '<button onclick="simSetSeat(\'' + p + '\')">' + p + '</button>').join('') + '</div>' +
-      '<p class="hint">Ao escolher a posição, aparece na hora o que fazer com a sua mão se todos foldarem até você; depois dá para mudar o que aconteceu antes.</p>' +
-      (preSol ? '' : '<p class="pill">As porcentagens do pré-flop de cash aparecem quando o solver pré-flop terminar de calcular (previsão: amanhã). Até lá dá para começar no flop.</p><button onclick="simSave();sim.stage=\'preset\';simView()">Começar no flop</button>');
-  } else if (s.stage === 'pre' && !preSol) {
-    main = '<p class="pill">As porcentagens do pré-flop de cash aparecem quando o solver pré-flop terminar de calcular (previsão: amanhã).</p>' +
-      '<button class="btn-primary" onclick="simSave();sim.stage=\'preset\';simView()">Começar no flop</button>';
+    main = '<p>Clique no seu assento na mesa e escolha as suas 2 cartas no painel.</p>';
   } else if (s.stage === 'pre') {
-    const n = preNode(s.preHist), colors = preColors(n.actions), names = n.actions.map(a => preLabel(a, s.preHist));
-    main = preLine(s.preHist, n, { hero: s.seat, click: false });
-    if (n.player === s.seat) {
-      if (s.hole.length < 2) main += '<p>Sua vez no <b>' + s.seat + '</b>. Escolha as suas 2 cartas no painel.</p>';
-      else {
+    const st = simPreState(s.preHist), p = st.pending[0], who = SEATS[p], opts = simOptions(st, p);
+    const node = preSol && preNode(s.preHist), names = opts.map(a => simActLabel(a, s.preHist));
+    const colors = preColors(opts.map(a => a === 'X' ? 'C' : a));
+    if (who === s.seat) {
+      main += '<p>Sua vez no <b>' + s.seat + '</b>' + (s.hole.length === 2 ? ' com <span class="cards mini">' + comboCards(s.hole.join(''), false) + '</span>' : '') + '.</p>';
+      if (s.hole.length < 2) main += '<p>Escolha as suas 2 cartas no painel.</p>';
+      else if (node?.player === who) {
         const k = simHandClass(s.hole);
-        main += '<p>Sua vez no <b>' + s.seat + '</b> com ' + '<span class="cards mini">' + comboCards(s.hole.join(''), false) + '</span>' + '</p>' +
-          (n.reach[k] < 5 ? '<p class="hint">Pela solução, essa mão quase nunca chega a esta decisão; a recomendação abaixo vale para o caso de chegar.</p>' : '') +
-          simAdvice(names, n.strat[k].map(x => x / 1000), n.ev[k], colors, 'simPreAct');
+        main += (node.reach[k] < 5 ? '<p class="hint">Pela solução, essa mão quase nunca chega a esta decisão; a recomendação abaixo vale para o caso de chegar.</p>' : '') +
+          simAdvice(node.actions.map(a => preLabel(a, s.preHist)), node.strat[k].map(x => x / 1000), node.ev[k], preColors(node.actions), (i) => 'simPreAct(\'' + node.actions[i] + '\')');
+      } else {
+        main += '<p class="pill">' + (!preSol ? 'A recomendação pré-flop aparece aqui quando o solver pré-flop terminar de calcular (previsão: amanhã).' : 'Esta linha não está na solução pré-flop (ex.: limp, ou três jogadores na mão).') + '</p>' +
+          '<div class="actions">' + opts.map((a, i) => '<button style="--c:' + colors[i] + '" onclick="simPreAct(\'' + a + '\')">' + names[i] + '</button>').join('') + '</div>';
       }
-      main += '<div class="row-inline"><button class="mini-btn" onclick="simChangeBefore()">Mudar o que aconteceu antes</button><button class="mini-btn" onclick="simSave();sim.stage=\'seat\';sim.preHist=[];simView()">Trocar posição</button></div>';
     } else {
-      const sm = preSummary(n);
-      main += (s.seat === 'BB' && !s.preHist.length ? '<p class="hint">No BB só há decisão se alguém abrir: marque o que cada um fez (ou use os botões abaixo).</p>' : '') + '<p>O que o <b>' + n.player + '</b> fez?</p><div class="actions">' + n.actions.map((a, i) => '<button style="--c:' + colors[i] + '" onclick="simPreAct(' + i + ')">' + names[i] + ' <small>(' + pct(sm.freqs[i]) + ')</small></button>').join('') + '</div>' +
+      const sm = node?.player === who ? preSummary(node) : null;
+      main += '<p>O que o <b>' + who + '</b> fez?</p><div class="actions">' + opts.map((a, i) => {
+        const j = sm ? node.actions.indexOf(a) : -1;
+        return '<button style="--c:' + colors[i] + '" onclick="simPreAct(\'' + a + '\')">' + names[i] + (j >= 0 ? ' <small>(' + pct(sm.freqs[j]) + ')</small>' : '') + '</button>';
+      }).join('') + '</div>' +
         '<button class="mini-btn" onclick="simFoldToMe()">' + (preRaises(s.preHist).length ? 'Os outros foldam até você' : 'Todos foldam até você') + '</button>' +
-        '<p class="hint">Entre parênteses, quanto a solução faz cada ação com o range do ' + n.player + '.</p>';
+        (sm ? '<p class="hint">Entre parênteses, quanto a solução faz cada ação com o range do ' + who + '.</p>' : '');
     }
   } else if (s.stage === 'preset') {
     await ensureLibrary().catch(() => {});
@@ -3092,29 +3162,23 @@ async function simView() {
     const t = TABLES[s.preset];
     main = '<label style="margin-top:0">Situação</label><select onchange="sim.preset=this.value;simView()">' + presets.map(p => '<option ' + (p === s.preset ? 'selected' : '') + '>' + p + '</option>').join('') + '</select>' +
       '<label>Você é</label><div class="seg">' + ['OOP', 'IP'].map(p => '<button class="' + (s.heroP === p ? 'on' : '') + '" onclick="sim.heroP=\'' + p + '\';simView()">' + (t ? (p === 'OOP' ? t.oopSeat : t.ipSeat) + ' · ' : '') + (p === 'OOP' ? 'fora de posição' : 'em posição') + '</button>').join('') + '</div>' +
-      (s.hole.length < 2 ? '<p>Escolha as suas 2 cartas no painel.</p>' : '<p>Suas cartas: ' + '<span class="cards mini">' + comboCards(s.hole.join(''), false) + '</span>' + '</p><button class="btn-primary" onclick="simSave();sim.stage=\'flop\';simView()">Ir para o flop</button>');
+      (s.hole.length < 2 ? '<p>Escolha as suas 2 cartas no painel.</p>' : '<p>Suas cartas: <span class="cards mini">' + comboCards(s.hole.join(''), false) + '</span></p><button class="btn-primary" onclick="simSave();sim.stage=\'flop\';simView()">Ir para o flop</button>');
   } else if (s.stage === 'flop') {
-    main = '<p><b>' + s.preset + '</b> · você ' + (s.heroP === 'OOP' ? 'fora de posição' : 'em posição') + ' com ' + '<span class="cards mini">' + comboCards(s.hole.join(''), false) + '</span>' + '</p>';
+    main = '<p><b>' + s.preset + '</b> · você ' + (s.heroP === 'OOP' ? 'fora de posição' : 'em posição') + '</p>';
     if (s.msg === 'missing') main += '<p>Esse flop ainda não está na Biblioteca para esta situação.</p><div class="row-inline"><button class="btn-primary" onclick="simLoadFlop(true)">Resolver no aparelho</button>' +
       '<button onclick="simSave();sim.board=[];sim.log=sim.log.filter(x=>x.street!==\'Flop\');sim.msg=\'\';simView()">Escolher outro flop</button></div><p class="hint">Leva de alguns segundos a alguns minutos (mais em cash 100bb e no celular). Fica guardado neste aparelho.</p>';
     else main += '<p>Escolha as 3 cartas do flop no painel.</p>';
-  } else {
-    const n = s.node, t = TABLES[s.preset];
-    s.seatOf = { OOP: t?.oopSeat || 'OOP', IP: t?.ipSeat || 'IP' };
-    main = '<div class="rv-table"><div><small>Board</small><div class="cards">' + s.board.map(c => cardEl(c, true)).join('') + '</div></div>' +
-      '<div><small>Suas cartas</small><div class="cards">' + s.hole.map(c => cardEl(c, true)).join('') + '</div></div>' +
-      (n ? '<div><small>Pote</small><b>' + num(n.pot) + ' bb</b></div>' : '') + '</div>';
-    if (s.stage === 'card') main += '<p>Escolha ' + (s.board.length === 3 ? 'o turn' : 'o river') + ' no painel.</p>';
-    else if (s.stage === 'post') {
-      const colors = actionColors(n.actions), names = n.actions.map(actionLabel);
-      if (n.player === s.heroP) {
-        const k = findCombo(n, s.combo);
-        main += '<p><b>' + streetOf(n) + '</b> · sua vez (' + s.seatOf[s.heroP] + ')</p>' + (k ? simAdvice(names, k.freqs, k.evs, colors, 'simPostAct')
-          : '<p class="hint">Pela solução, a sua mão já não estaria nesta linha; sem recomendação aqui.</p><div class="actions">' + names.map((a, i) => '<button style="--c:' + colors[i] + '" onclick="simPostAct(' + i + ')">' + a + '</button>').join('') + '</div>');
-      } else {
-        main += '<p><b>' + streetOf(n) + '</b> · o que o ' + s.seatOf[n.player] + ' fez?</p><div class="actions">' + names.map((a, i) => '<button style="--c:' + colors[i] + '" onclick="simPostAct(' + i + ')">' + a + ' <small>(' + pct(n.summary[i]) + ')</small></button>').join('') + '</div>' +
-          '<p class="hint">Entre parênteses, quanto a solução faz cada ação com o range do ' + s.seatOf[n.player] + '.</p>';
-      }
+  } else if (s.stage === 'card') {
+    main = '<p>Escolha ' + (s.board.length === 3 ? 'o turn' : 'o river') + ' no painel.</p>';
+  } else if (s.stage === 'post') {
+    const n = s.node, colors = actionColors(n.actions), names = n.actions.map(actionLabel);
+    if (n.player === s.heroP) {
+      const k = findCombo(n, s.combo);
+      main = '<p><b>' + streetOf(n) + '</b> · sua vez (' + s.seatOf[s.heroP] + ')</p>' + (k ? simAdvice(names, k.freqs, k.evs, colors, (i) => 'simPostAct(' + i + ')')
+        : '<p class="hint">Pela solução, a sua mão já não estaria nesta linha; sem recomendação aqui.</p><div class="actions">' + names.map((a, i) => '<button style="--c:' + colors[i] + '" onclick="simPostAct(' + i + ')">' + a + '</button>').join('') + '</div>');
+    } else {
+      main = '<p><b>' + streetOf(n) + '</b> · o que o ' + s.seatOf[n.player] + ' fez?</p><div class="actions">' + names.map((a, i) => '<button style="--c:' + colors[i] + '" onclick="simPostAct(' + i + ')">' + a + ' <small>(' + pct(n.summary[i]) + ')</small></button>').join('') + '</div>' +
+        '<p class="hint">Entre parênteses, quanto a solução faz cada ação com o range do ' + s.seatOf[n.player] + '.</p>';
     }
   }
   if (s.stage === 'done') main += '<p class="pill">' + s.msg + '</p>';
@@ -3122,8 +3186,9 @@ async function simView() {
   if (simBusy) main += '<p class="hint" id="simBusy">' + simBusy + '</p>';
   const log = s.log.length ? '<ol class="rv-list">' + s.log.map(x => '<li class="rv-item"><b>' + x.street + ' · ' + x.who + ': ' + x.action + '</b>' +
     (x.gto ? '<small>Solução: ' + x.actions.map((a, i) => (i === x.chosen ? '<b>' : '') + a + ' ' + pct(x.gto[i]) + (i === x.chosen ? '</b>' : '')).join(' · ') + '</small>' : '') + '</li>').join('') + '</ol>' : '<p class="hint">As ações aparecem aqui.</p>';
-  el.innerHTML = crumb('Montar mão') + '<div class="sim-layout">' + simDeck() + '<div><div class="panel">' + main +
-    '<div class="start" style="justify-content:flex-start"><button onclick="sim=null;simView()">Nova mão</button>' + (simUndo.length ? '<button onclick="simBack()">Voltar um passo</button>' : '') + '</div></div>' +
+  const next = s.format === 'cash' && s.chair != null ? '<button class="btn-primary" onclick="simNextHand()">Próxima mão</button>' : '';
+  el.innerHTML = crumb('Montar mão') + '<div class="sim-layout">' + simDeck() + '<div><div class="panel">' + (s.format === 'cash' ? simTable() : '') + main +
+    '<div class="start" style="justify-content:flex-start">' + next + '<button onclick="sim=null;simView()">Recomeçar</button>' + (simUndo.length ? '<button onclick="simBack()">Voltar um passo</button>' : '') + '</div></div>' +
     '<div class="panel"><h4 style="margin-top:0">Mão até aqui</h4>' + log + '</div></div></div>';
 }
 
