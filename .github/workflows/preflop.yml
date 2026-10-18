@@ -1,7 +1,8 @@
 # Solver pré-flop de cash 6-max 100bb com o valor pós-flop medido pelo solver (deploy/preflop/).
 # Cada execução é um ciclo:
 #   1. resolve o pré-flop com a medição anterior e lista as linhas que chegam ao flop;
-#   2. resolve o pós-flop de cada linha em 24 flops representativos, dividido em até 20 máquinas;
+#   2. resolve o pós-flop de cada linha em 18 flops representativos, dividido em até 20 máquinas (as linhas mais
+#      frequentes primeiro; uma linha conta com ao menos 70% do peso dos flops prontos);
 #   3. junta a realização de equity medida, resolve o pré-flop de novo e guarda o estado no cache.
 # Se a medição ainda mudou, dispara o próximo ciclo; quando estabiliza (ou acabam os ciclos), dispara a
 # publicação do site, que usa o último estado. Para começar: Actions > Pré-flop (solver) > Run workflow.
@@ -46,7 +47,7 @@ jobs:
         run: |
           estado=; test -f preflop-estado/estado.json && estado=preflop-estado/estado.json
           node deploy/preflop/solve.mjs pushfold/equity.bin trabalho/preflop.json 1500 $estado
-          echo "partes=$(node deploy/preflop/ev.mjs plano trabalho/preflop.json trabalho 24 20)" >> "$GITHUB_OUTPUT"
+          echo "partes=$(node deploy/preflop/ev.mjs plano trabalho/preflop.json trabalho 18 20)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: trabalho
@@ -75,7 +76,7 @@ jobs:
           path: trabalho
       - run: cargo run --release --bin preflop_ev -- trabalho/tarefas-${{ matrix.parte }}.json ev-${{ matrix.parte }}.json
         env:
-          PREFLOP_EV_DEADLINE_MIN: 320
+          PREFLOP_EV_DEADLINE_MIN: 290
       - uses: actions/upload-artifact@v4
         if: always()
         with:

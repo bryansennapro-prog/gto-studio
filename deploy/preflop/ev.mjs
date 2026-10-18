@@ -53,22 +53,25 @@ const rangeText = (final, before) => HANDS.map((h, k) => {
   return w <= 0 ? '' : w >= 0.9995 ? h : h + ':' + w.toFixed(4);
 }).filter(Boolean).join(',');
 // Tempo médio por flop (s), para dividir o trabalho entre as máquinas.
-const COST = { srp: 450, '3bet': 90, '4bet': 30 };
+const COST = { srp: 650, '3bet': 120, '4bet': 40 };
+const MIN_COVER = 0.7;   // juntar: a linha conta se os flops prontos somam ao menos 70% do peso
 
 if (cmd === 'plano') {
-  const [solution, dir, nFlops = '20', nParts = '20'] = args;
+  const [solution, dir, nFlops = '18', nParts = '20'] = args;
   const sol = JSON.parse(readFileSync(solution, 'utf8')), flops = representativeFlops(Number(nFlops));
   mkdirSync(dir, { recursive: true });
   const groups = sol.groups.map(g => ({ key: g.key, ctx: g.ctx, prob: g.prob, pot: g.best.pot, stack: g.best.stack, oop: g.best.oop, ip: g.best.ip,
     oopText: rangeText(g.best.oop, g.best.oopBefore), ipText: rangeText(g.best.ip, g.best.ipBefore) }));
   writeFileSync(dir + '/grupos.json', JSON.stringify({ flops, groups }));
-  const jobs = groups.flatMap(g => flops.map(f => ({ key: g.key, pot: g.pot, stack: g.stack, oop: g.oopText, ip: g.ipText, board: f.board, weight: f.weight, cost: COST[g.ctx] })));
+  const jobs = groups.flatMap(g => flops.map(f => ({ key: g.key, pot: g.pot, stack: g.stack, oop: g.oopText, ip: g.ipText, board: f.board, weight: f.weight, cost: COST[g.ctx], prob: g.prob })));
   // Maiores primeiro, cada tarefa na máquina mais livre.
   const balanced = Array.from({ length: Number(nParts) }, () => ({ cost: 0, jobs: [] }));
   for (const j of jobs.sort((a, b) => b.cost - a.cost)) { const p = balanced.reduce((m, x) => x.cost < m.cost ? x : m); p.jobs.push(j); p.cost += j.cost; }
   const used = balanced.filter(p => p.jobs.length);
+  // Em cada máquina, as linhas mais frequentes primeiro: se o prazo acabar, o que fica de fora é o raro.
+  for (const p of used) p.jobs.sort((a, b) => b.prob - a.prob);
   used.forEach((p, i) => writeFileSync(`${dir}/tarefas-${i}.json`, JSON.stringify({
-    target_pct: 1.0, max_iterations: 300, flop_bet: '33%, 75%', bet: '50%', raise: '3x', jobs: p.jobs.map(({ cost, ...j }) => j),
+    target_pct: 1.0, max_iterations: 300, flop_bet: '33%, 75%', bet: '50%', raise: '3x', jobs: p.jobs.map(({ cost, prob, ...j }) => j),
   })));
   console.error(`${groups.length} linhas × ${flops.length} flops = ${jobs.length} tarefas em ${used.length} máquinas; ` +
     `maior: ${(Math.max(...used.map(p => p.cost)) / 60).toFixed(0)} min (estimado)`);
@@ -89,7 +92,9 @@ if (cmd === 'plano') {
   let diff = 0, diffW = 0, maxExpl = 0;
   for (const g of groups) {
     const rs = results.filter(r => r.key === g.key);
-    if (rs.length < flops.length) { console.error(`${g.key}: só ${rs.length}/${flops.length} flops; fica com o valor anterior`); if (prev?.groups[g.key]) state.groups[g.key] = prev.groups[g.key]; continue; }
+    const cover = rs.reduce((x, r) => x + r.weight, 0) / flops.reduce((x, f) => x + f.weight, 0);
+    if (cover < MIN_COVER) { console.error(`${g.key}: só ${rs.length}/${flops.length} flops; fica com o valor anterior`); if (prev?.groups[g.key]) state.groups[g.key] = prev.groups[g.key]; continue; }
+    if (rs.length < flops.length) console.error(`${g.key}: ${rs.length}/${flops.length} flops (${Math.round(100 * cover)}% do peso), medida com eles`);
     const out = {};
     for (const [role, opp] of [['oop', g.ip], ['ip', g.oop]]) {
       const ev = new Float64Array(N), w = new Float64Array(N);
