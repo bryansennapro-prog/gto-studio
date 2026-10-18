@@ -2919,7 +2919,7 @@ function simWant() {
   const s = sim;
   if (!s) return null;
   const n = s.stage === 'pre' && preSol ? preNode(s.preHist) : null;
-  if (s.hole.length < 2 && ((s.stage === 'pre' && n?.player === s.seat) || s.stage === 'preset')) return { n: 2 - s.hole.length, label: 'as suas 2 cartas' };
+  if (s.hole.length < 2 && (s.stage === 'seat' || s.stage === 'preset' || (s.stage === 'pre' && n?.player === s.seat))) return { n: 2 - s.hole.length, label: 'as suas 2 cartas' };
   if (s.stage === 'flop') return { n: 3 - s.board.length, label: 'o flop' };
   if (s.stage === 'card') return { n: 1, label: s.board.length === 3 ? 'o turn' : 'o river' };
   return null;
@@ -2951,11 +2951,23 @@ function simPreAct(i) {
   sim.preHist = [...sim.preHist, n.player + ':' + n.actions[i]];
   simAfterPre();
 }
-function simFoldToMe() {
+function simSetSeat(p) {
   simSave();
+  Object.assign(sim, { seat: p, stage: 'pre', preHist: [], log: sim.log.filter(x => x.street !== 'Pré-flop') });
+  if (sim.manualPre || p === 'BB') return simView();
+  simFoldToMe(false);
+}
+// Volta para antes da sua decisão e deixa marcar o que cada um fez (alguém abriu, 3-bet…).
+function simChangeBefore() {
+  simSave();
+  Object.assign(sim, { preHist: [], manualPre: true, log: sim.log.filter(x => x.street !== 'Pré-flop') });
+  simView();
+}
+function simFoldToMe(save = true) {
+  if (save) simSave();
   let n;
   const folded = [];
-  while ((n = preNode(sim.preHist)) && n.player !== sim.seat && n.actions.includes('F') && !preRaises(sim.preHist).length) {
+  while ((n = preNode(sim.preHist)) && n.player !== sim.seat && n.actions.includes('F')) {
     folded.push(n.player);
     sim.preHist = [...sim.preHist, n.player + ':F'];
   }
@@ -3048,8 +3060,13 @@ async function simView() {
   if (s.format === 'cash' && !preSol && s.stage === 'seat') { try { await preLoad(); } catch {} }
   let main = '';
   if (s.stage === 'seat') {
-    main = preSol ? '<h4>Qual é a sua posição?</h4><div class="seg">' + SEATS.map(p => '<button onclick="simSave();sim.seat=\'' + p + '\';sim.stage=\'pre\';simView()">' + p + '</button>').join('') + '</div>'
-      : '<p>A solução pré-flop ainda está sendo calculada na nuvem. Dá para começar direto no flop, escolhendo a situação.</p><button class="btn-primary" onclick="simSave();sim.stage=\'preset\';simView()">Escolher a situação</button>';
+    main = '<p>' + (s.hole.length < 2 ? 'Escolha as suas 2 cartas no painel e a sua posição.' : 'Suas cartas: ' + '<span class="cards mini">' + comboCards(s.hole.join(''), false) + '</span>. Agora a sua posição.') + '</p>' +
+      '<div class="seg">' + SEATS.map(p => '<button onclick="simSetSeat(\'' + p + '\')">' + p + '</button>').join('') + '</div>' +
+      '<p class="hint">Ao escolher a posição, aparece na hora o que fazer com a sua mão se todos foldarem até você; depois dá para mudar o que aconteceu antes.</p>' +
+      (preSol ? '' : '<p class="pill">As porcentagens do pré-flop de cash aparecem quando o solver pré-flop terminar de calcular (previsão: amanhã). Até lá dá para começar no flop.</p><button onclick="simSave();sim.stage=\'preset\';simView()">Começar no flop</button>');
+  } else if (s.stage === 'pre' && !preSol) {
+    main = '<p class="pill">As porcentagens do pré-flop de cash aparecem quando o solver pré-flop terminar de calcular (previsão: amanhã).</p>' +
+      '<button class="btn-primary" onclick="simSave();sim.stage=\'preset\';simView()">Começar no flop</button>';
   } else if (s.stage === 'pre') {
     const n = preNode(s.preHist), colors = preColors(n.actions), names = n.actions.map(a => preLabel(a, s.preHist));
     main = preLine(s.preHist, n, { hero: s.seat, click: false });
@@ -3061,10 +3078,11 @@ async function simView() {
           (n.reach[k] < 5 ? '<p class="hint">Pela solução, essa mão quase nunca chega a esta decisão; a recomendação abaixo vale para o caso de chegar.</p>' : '') +
           simAdvice(names, n.strat[k].map(x => x / 1000), n.ev[k], colors, 'simPreAct');
       }
+      main += '<div class="row-inline"><button class="mini-btn" onclick="simChangeBefore()">Mudar o que aconteceu antes</button><button class="mini-btn" onclick="simSave();sim.stage=\'seat\';sim.preHist=[];simView()">Trocar posição</button></div>';
     } else {
       const sm = preSummary(n);
-      main += '<p>O que o <b>' + n.player + '</b> fez?</p><div class="actions">' + n.actions.map((a, i) => '<button style="--c:' + colors[i] + '" onclick="simPreAct(' + i + ')">' + names[i] + ' <small>(' + pct(sm.freqs[i]) + ')</small></button>').join('') + '</div>' +
-        (!preRaises(s.preHist).length ? '<button class="mini-btn" onclick="simFoldToMe()">Todos foldam até você</button>' : '') +
+      main += (s.seat === 'BB' && !s.preHist.length ? '<p class="hint">No BB só há decisão se alguém abrir: marque o que cada um fez (ou use os botões abaixo).</p>' : '') + '<p>O que o <b>' + n.player + '</b> fez?</p><div class="actions">' + n.actions.map((a, i) => '<button style="--c:' + colors[i] + '" onclick="simPreAct(' + i + ')">' + names[i] + ' <small>(' + pct(sm.freqs[i]) + ')</small></button>').join('') + '</div>' +
+        '<button class="mini-btn" onclick="simFoldToMe()">' + (preRaises(s.preHist).length ? 'Os outros foldam até você' : 'Todos foldam até você') + '</button>' +
         '<p class="hint">Entre parênteses, quanto a solução faz cada ação com o range do ' + n.player + '.</p>';
     }
   } else if (s.stage === 'preset') {
