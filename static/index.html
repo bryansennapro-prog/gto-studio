@@ -136,6 +136,46 @@
   .st-diff { text-align: right; font-weight: 700; font-size: 12px; }
   .table-scroll { overflow-x: auto; }
   @media (max-width: 640px) { .st-row { grid-template-columns: minmax(0, 1fr) 58px 52px; } .st-row .st-bar, .st-row .st-diff { grid-column: 1 / -1; } .st-row > div:first-child small { display: none; } }
+  .end-box { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 16px auto 6px; padding: 12px 14px; max-width: 580px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); text-align: left; animation: fade-up .3s ease-out; }
+  .end-box > .arr { background: none; border: 0; font-size: 26px; line-height: 1; color: var(--muted); padding: 4px 6px; cursor: pointer; }
+  .end-box > .arr:hover { color: var(--ink); }
+  .end-ringw { position: relative; width: 78px; height: 78px; flex: none; }
+  .end-ring { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .end-ring circle { fill: none; stroke-width: 3.2; } .end-ring .bg { stroke: var(--empty); }
+  .end-ring circle + circle { stroke-linecap: round; animation: ring-in .9s ease-out both; }
+  @keyframes ring-in { from { stroke-dasharray: 0 100; } }
+  .end-score { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1.1; }
+  .end-score small { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; } .end-score b { font-size: 19px; }
+  .end-main { display: grid; gap: 6px; min-width: 0; flex: 1; }
+  .end-verdict { font-size: 18px; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; }
+  .end-verdict small { font-size: 13px; text-transform: none; }
+  .end-main .sum-result { margin: 0; }
+  .end-sts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .end-st { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--empty); font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--ink); cursor: pointer; }
+  .end-st i { font-style: normal; color: var(--gc, var(--muted)); width: 12px; text-align: center; font-weight: 800; }
+  .end-st.none { opacity: .4; cursor: default; }
+  .end-st.on { border-color: var(--gc, var(--primary)); box-shadow: inset 0 0 0 1px var(--gc, var(--primary)); }
+  .hh-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; margin-bottom: 12px; }
+  .hh-layout { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 14px; align-items: start; }
+  .hh-sub { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 70px; }
+  .hh-sub button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 10px; border: 0; background: none; color: var(--muted); font-size: 11px; cursor: pointer; }
+  .hh-sub button i { font-style: normal; font-size: 18px; }
+  .hh-sub button:hover { color: var(--ink); background: var(--empty); }
+  .hh-sub button.on { background: var(--primary-soft); color: var(--primary); }
+  .hh-main > .panel + .panel, .hh-main > .panel + details { margin-top: 12px; }
+  .hh-list { max-height: none; }
+  .hh-drawer-bg { position: fixed; inset: 56px 0 0; z-index: 20; background: rgba(0, 0, 0, .45); animation: fade-in .2s ease-out; }
+  .hh-drawer { position: fixed; top: 56px; right: 0; bottom: 0; z-index: 21; width: min(780px, 100%); overflow-y: auto; padding: 16px 18px 40px; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -10px 0 30px rgba(0, 0, 0, .35); animation: drawer-in .25s ease-out; }
+  .hh-drawer.still, .hh-drawer-bg.still { animation: none; }
+  @keyframes drawer-in { from { transform: translateX(48px); opacity: 0; } }
+  .flat > summary { list-style: none; pointer-events: none; } .flat > summary::-webkit-details-marker { display: none; }
+  @media (max-width: 640px) {
+    .hh-layout { grid-template-columns: minmax(0, 1fr); }
+    .hh-sub { flex-direction: row; position: static; overflow-x: auto; }
+    .hh-sub button { flex: 1 0 auto; }
+    .hh-drawer { padding: 12px 12px 90px; }
+    .end-box { gap: 10px; padding: 10px; } .end-ringw { width: 62px; height: 62px; } .end-score b { font-size: 15px; }
+  }
   .hh-chart { width: 100%; height: 170px; display: block; margin: 12px 0 6px; }
   .hh-chart path { fill: none; stroke: var(--good); stroke-width: 2; vector-effect: non-scaling-stroke; }
   .hh-chart line { stroke: var(--line); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
@@ -428,6 +468,7 @@
   .pseat { position: absolute; transform: translate(-50%, -50%); min-width: 78px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); font-size: 12px; text-align: center; line-height: 1.25; }
   .pseat b { display: block; white-space: nowrap; }
   .pseat span { display: block; color: var(--muted); font-size: 11px; }
+  .pseat span.cards { display: flex; gap: 2px; }
   .pseat .act { color: var(--ink); font-weight: 600; }
   .pseat.out { opacity: .4; }
   .pseat.hero { border-color: var(--primary); }
@@ -540,6 +581,7 @@
     animation: chip-to-pot .6s cubic-bezier(.5, 0, .5, 1) forwards; pointer-events: none; }
   .pot-bump { display: inline-block; animation: bump .4s ease-out .45s; }
   .bet-spot { position: absolute; z-index: 2; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; }
+  @media (max-width: 640px) { .bet-spot.mine { margin-left: 52px; } }
   .bet-spot small { font-size: 11px; font-weight: 700; color: var(--ink); background: color-mix(in srgb, var(--panel) 85%, transparent); padding: 0 6px; border-radius: 999px; white-space: nowrap; }
   .bet-spot.new { animation: to-spot .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--n) * 350ms); }
   @keyframes to-spot { from { left: var(--sx); top: var(--sy); opacity: 0; transform: translate(-50%, -50%) scale(.5); } 40% { opacity: 1; } }
@@ -1060,6 +1102,7 @@ function route() {
   const page = ['', 'resolver', 'estudar', 'treinar', 'preflop', 'pushfold', 'analisar', 'biblioteca', 'calculadoras'].includes(page0) ? page0 : '';
   curPage = page;
   sub = page === 'estudar' ? '' : hist || '';
+  if (page !== 'analisar' || sub) document.getElementById('hhDrawer')?.replaceChildren();
   document.querySelectorAll('[data-page]').forEach(s => {
     s.hidden = s.dataset.page !== page;
     s.classList.remove('enter');
@@ -2240,7 +2283,7 @@ async function newHand(fixed) {
 
 async function advance() {
   await play();
-  if (trainer.over) saveHand();
+  if (trainer.over && !trainer.saved) saveHand();
   trainerView();
 }
 
@@ -2458,10 +2501,11 @@ function trainerView() {
   // Durante a mão: controles à esquerda, linha de ação no topo, mesa, botões grandes e a nota.
   let below = '';
   if (t.over) {
-    const go = (d) => t.key ? { ...d, go: 'location.hash=\'#/treinar/rever/' + t.key + '/' + d.at + '\'' } : d;
-    below = '<div class="big-actions"><button style="--c:var(--fold)" onclick="repeatHand()" title="Mesmo spot, mesmas cartas suas e do vilão">↻ Repetir a mão</button>' +
-      '<button style="--c:var(--primary)" onclick="startHand()">Próxima mão<kbd>Enter</kbd></button></div>' +
-      handSummary(t.decisions.map(go), { result: trainerResult(t), extra: t.key && t.decisions.length ? '<p class="hint">Clique numa decisão para rever a mão na mesa a partir dela.</p>' : '' });
+    const rv = t.review != null ? t.decisions[t.review] : null;
+    below = (rv ? '<div class="feedback-one">' + stepCard(rv) + '</div>' : '') + trainerEndBox(t) +
+      '<div class="big-actions">' + (rv ? '<button style="--c:var(--fold)" onclick="playFromHere()" title="Continua a mão desta decisão, contra o mesmo vilão">▶ Jogar a partir daqui</button>'
+        : '<button style="--c:var(--fold)" onclick="repeatHand()" title="Mesmo spot, mesmas cartas suas e do vilão">↻ Repetir a mão</button>') +
+      '<button style="--c:var(--primary)" onclick="startHand()">Próxima mão<kbd>Enter</kbd></button></div>';
   } else if (prefs.mode === 'freq') {
     const even = Math.round(100 / n.actions.length / 5) * 5;
     below = '<div id="mix" class="mix">' + n.actions.map(a => '<label>' + actionLabel(a) +
@@ -2475,13 +2519,67 @@ function trainerView() {
   }
   if (!t.over && prefs.feedback === 'end' && t.decisions.length) below += '<p class="hint" style="text-align:center">Decisão registrada. As notas aparecem no resumo, no fim da mão.</p>';
   if (t.feedback && !t.over && prefs.feedback === 'each' && t.decisions.length) below += '<div class="feedback-one">' + stepCard(t.decisions.at(-1)) + '</div>';
+  const view = t.over && t.review != null && t.rv ? t.rv : t;   // revendo uma decisão: a mesa volta para ela
   const controls = '<nav class="rail panel">' +
     '<button title="Encerrar e voltar às configurações" onclick="stopTraining()">■</button>' +
     '<button title="Próxima mão" onclick="startHand()">⏭</button>' +
     '<a title="Ver este spot no Estudar" href="' + studyHash(t.feedback?.at || []) + '">▦</a>' +
     '<button title="Drills" onclick="stopTraining()">☰</button></nav>';
   el.innerHTML = crumb('Jogar mãos') + drillBanner() + '<div class="play2 playing">' + controls +
-    '<div class="play-center">' + (n ? actionLine(n, { nav: false }) : '') + '<div class="panel table">' + pokerTable(t) + below + '</div></div>' + right + '</div>';
+    '<div class="play-center">' + (view.node ? actionLine(view.node, { nav: false }) : '') + '<div class="panel table">' + pokerTable(view) + below + '</div></div>' + right + '</div>';
+}
+
+// Fim da mão: acerto, a pior nota e cada street; clicar numa street (ou ← →) leva a mesa até a decisão.
+const END_ICON = { best: '✓', correct: '✓', inacc: '!', mistake: '✗', blunder: '✗' };
+const worseOf = (a, b) => !a ? b : !b ? a : GRADES.findIndex(x => x[0] === b) > GRADES.findIndex(x => x[0] === a) ? b : a;
+function trainerEndBox(t) {
+  const ds = t.decisions, graded = ds.filter(d => d.g), good = graded.filter(d => d.g === 'best' || d.g === 'correct').length;
+  const worst = graded.reduce((w, d) => worseOf(w, d.g), null), score = graded.length ? good / graded.length : null, color = worst ? GRADE_COLOR[worst] : 'var(--muted)';
+  const chips = ['Pré-flop', 'Flop', 'Turn', 'River'].map(st => {
+    const idx = ds.flatMap((d, i) => d.street === st ? [i] : []), w = idx.reduce((a, i) => worseOf(a, ds[i].g), null);
+    return '<button class="end-st' + (idx.length ? '' : ' none') + (idx.includes(t.review) ? ' on' : '') + '"' + (w ? ' style="--gc:' + GRADE_COLOR[w] + '" title="' + gradeOf(w)[1] + '"' : '') +
+      (idx.length ? ' onclick="trainerReview(' + idx[0] + ')"' : ' disabled') + '><i>' + (w ? END_ICON[w] : idx.length ? '·' : '') + '</i>' + st + '</button>';
+  }).join('');
+  return '<div class="end-box">' + (ds.length ? '<button class="arr" onclick="trainerStep(-1)" title="Decisão anterior (←)">‹</button>' : '') +
+    '<div class="end-ringw"><svg class="end-ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" class="bg"/><circle cx="18" cy="18" r="15.9" pathLength="100" style="stroke:' + color +
+    ';stroke-dasharray:' + (100 * (score ?? 0)).toFixed(1) + ' 100"/></svg><div class="end-score"><small>Acerto</small><b>' + (score == null ? '—' : Math.round(100 * score) + '%') + '</b></div></div>' +
+    '<div class="end-main"><div class="end-verdict" style="color:' + color + '">' + (worst ? gradeOf(worst)[1] : 'Sem decisões com nota') + (t.evLost > 0.005 ? ' <small>−' + num(t.evLost) + ' bb</small>' : '') + '</div>' +
+    '<div class="sum-result">' + trainerResult(t) + '</div><div class="end-sts">' + chips + '</div></div>' +
+    (ds.length ? '<button class="arr" onclick="trainerStep(1)" title="Próxima decisão (→)">›</button>' : '') + '</div>';
+}
+function trainerStep(d) {
+  const t = trainer, n = t?.decisions.length;
+  if (!t?.over || !n) return;
+  const i = t.review == null ? (d < 0 ? n - 1 : 0) : t.review + d;
+  trainerReview(i >= 0 && i < n ? i : null);
+}
+// Revê a decisão i na mesa: o nó dela, as ações até ali (fichas e textos nas cadeiras) e as cartas do vilão abertas.
+async function trainerReview(i) {
+  const t = trainer;
+  if (!t?.over || trainerBusy) return;
+  if (i == null || !t.decisions[i]) { t.review = null; return trainerView(); }
+  trainerBusy = true;
+  try {
+    const node = await api('/api/node', { history: t.history.slice(0, t.decisions[i].at) });
+    const rv = (t.rv ||= { hero: t.hero, heroCombo: t.heroCombo, villainCombo: t.villainCombo, spot: t.spot, over: true });
+    rv.node = node; rv.last = {}; rv.bets = {}; rv.actN = 0;
+    for (const st of node.path || []) if (st.card) { rv.last = {}; rv.bets = {}; } else noteAct(rv, st.player, st.action);
+    rv.foldBy = null;
+    t.review = i;
+  } catch (err) { toast(err.message); setTimeout(() => toast(null), 3000); }
+  finally { trainerBusy = false; }
+  trainerView();
+}
+// Continua a mão da decisão revista: mesmo vilão, as cartas seguintes saem de novo. Não entra de novo no histórico.
+function playFromHere() {
+  const t = trainer, i = t?.review;
+  if (i == null || !t.rv || trainerBusy) return;
+  const d = t.decisions[i];
+  Object.assign(t, { history: t.history.slice(0, d.at), over: false, saved: true, review: null, feedback: null, foldBy: null, node: t.rv.node,
+    last: { ...t.rv.last }, bets: { ...t.rv.bets }, actN: t.rv.actN, collect: {}, decisions: t.decisions.slice(0, i), grades: t.grades.slice(0, i), rng: 1 + Math.floor(Math.random() * 100) });
+  t.evLost = t.decisions.reduce((x, dd) => x + dd.loss, 0);
+  t.log.push('Voltou para a decisão do ' + d.street.toLowerCase() + ' e jogou de novo a partir dela.');
+  trainerView();
 }
 
 async function repeatHand() {
@@ -2769,6 +2867,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (curPage === 'treinar' && sub === 'jogar') {
     if (d != null && prefs.mode !== 'freq' && trainer && !trainer.over && d < trainer.node.actions.length) return heroAct(d);
+    if (trainer?.over && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); return trainerStep(e.key === 'ArrowLeft' ? -1 : 1); }
     // Enter/Espaço num botão focado já clicam nele; só trata quando o foco está fora.
     if ((e.key === 'Enter' || e.key === ' ') && !['BUTTON', 'A'].includes(e.target.tagName)) {
       if (trainer && !trainer.over && prefs.mode === 'freq') { e.preventDefault(); return submitMix(); }
@@ -3878,7 +3977,7 @@ const SEAT_XY = { UTG: [27, 95], HJ: [5, 50], CO: [27, 5], BTN: [73, 5], SB: [95
 let tableMemo = { hand: null, board: 0, pot: 0, acts: {}, over: false };
 // Fichas (bet, call, raise, all-in), cartas no muck (fold) ou "Check" entre a cadeira e o centro; delay != null anima saindo da cadeira.
 const spotXY = ([x, y]) => [x + (50 - x) * 0.4, y + (50 - y) * 0.4];
-function betSpot(xy, b, delay) {
+function betSpot(xy, b, delay, cls = '') {
   const [bx, by] = spotXY(xy), anim = delay != null;
   let body;
   if (b.kind === 'Fold') body = '<span class="muck"><i></i><i></i></span>';
@@ -3889,7 +3988,7 @@ function betSpot(xy, b, delay) {
     body = '<span class="chips' + (allin ? ' allin' : '') + '">' + (allin ? [5, 5, 5] : [n]).map(c => '<span>' + Array.from({ length: c }, (_, i) => '<i style="--i:' + i + '"></i>').join('') + '</span>').join('') + '</span>' +
       '<small>' + (allin ? 'All-in ' : '') + num(b.amount) + ' bb</small>';
   }
-  return '<div class="bet-spot' + (anim ? ' new' : '') + '" style="left:' + bx.toFixed(1) + '%;top:' + by.toFixed(1) + '%;--sx:' + xy[0] + '%;--sy:' + xy[1] + '%;--n:' + (delay || 0) + '">' + body + '</div>';
+  return '<div class="bet-spot' + (anim ? ' new' : '') + (cls ? ' ' + cls : '') + '" style="left:' + bx.toFixed(1) + '%;top:' + by.toFixed(1) + '%;--sx:' + xy[0] + '%;--sy:' + xy[1] + '%;--n:' + (delay || 0) + '">' + body + '</div>';
 }
 const potChip = (xy) => { const [x, y] = spotXY(xy); return '<i class="chip-fly" style="left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + '%"></i>'; };
 
@@ -3917,7 +4016,7 @@ function pokerTable(t) {
     const last = p && t?.last?.[p];
     const changed = last && last !== memo.acts[p];
     if (p && collecting && t.collect[p]?.amount > 0 && t.collect[p].kind !== 'Fold') chips += potChip(xy[s]);
-    if (p && t?.bets?.[p]) chips += betSpot(xy[s], t.bets[p], isNew(p) ? t.bets[p].n - first : null);
+    if (p && t?.bets?.[p]) chips += betSpot(xy[s], t.bets[p], isNew(p) ? t.bets[p].n - first : null, p === t.hero ? 'mine' : '');
     const reveal = t?.over && p && p !== t.hero
       ? '<span class="cards" style="justify-content:center;margin-top:4px">' + comboCards(t.villainCombo, false, memo.over ? '' : 'flip') + '</span>' : '';
     return '<div class="pseat ' + (live ? '' : 'out') + ' ' + (t && p === t.hero ? 'hero' : '') + ' ' + (p && p === toAct ? 'turn' : '') + '" style="left:' + xy[s][0] + '%;top:' + xy[s][1] + '%">' +
@@ -4517,21 +4616,30 @@ function hhView() {
     '<td>' + (h.board.length ? cardsSmall(h.board) : '<small>—</small>') + '</td><td><small>' + (POT[h.situation.type] || '') + '</small></td>' + acts(h) +
     '<td class="' + (h.net >= 0 ? 'g-best' : 'g-blunder') + '">' + (h.net >= 0 ? '+' : '') + num(h.net, 1) + '</td>' +
     '<td>' + (lossOf(h) > 0.005 ? '−' + num(lossOf(h)) : '') + '</td><td>' + statusOf(h).replace(/<i class="dot[^>]*><\/i>/g, '') + '</td></tr>').join('');
-  el.innerHTML = input + '<div class="panel hh-head"><div class="statgrid"><div class="nums">' +
+  const head = '<div class="panel hh-head"><div class="statgrid"><div class="nums">' +
     '<div><small>Mãos importadas</small><b data-count="' + hhHands.length + '" data-fmt="int">' + hhHands.length + '</b></div>' +
     '<div><small>Viu o flop</small><b>' + sawFlop.length + '</b></div><div><small>Analisadas</small><b>' + analyzed.length + '</b></div>' +
-    '<div><small>EV perdido</small><b>' + num(s.evLost, 1) + ' bb</b></div></div>' + bars + '</div>' +
-    '<div class="row-inline" style="margin-top:12px;align-items:center"><label class="mini-btn" for="hhFile" style="cursor:pointer">⇪ Importar mais</label>' +
+    '<div><small>EV perdido</small><b>' + num(s.evLost, 1) + ' bb</b></div></div>' + bars + '</div></div>';
+  const tools = '<div class="panel hh-tools"><label class="mini-btn" for="hhFile" style="cursor:pointer">⇪ Importar mais</label>' +
     (hhHands.some(h => (hhEligible(h) && !res(h)) || hhPreTodo(h)) && !hhBusy ? '<button class="mini-btn" onclick="hhAnalyzeAll()">Analisar pendentes</button>' : '') +
     (() => { const n = new Set(hhHands.filter(x => res(x)?.status === 'noflop').map(x => spotKey(res(x).preset, x.board.slice(0, 3).join('')))).size;
       return n && !hhBusy ? '<button class="mini-btn" onclick="hhSolveMissing()" title="Resolve no navegador e guarda neste aparelho">Resolver no aparelho os ' + n + ' flops que faltam</button>' : ''; })() +
     (hhBusy && local.state === 'solving' ? '<button class="mini-btn" onclick="hhStopSolve()">Parar</button>' : '') +
-    '<button class="mini-btn" onclick="hhClear()">Limpar tudo</button><span class="hint" id="hhProgress" style="margin:0">' + hhProgress + '</span></div></div>' +
-    hhResultsBox() + hhStatsBox(items) + hhLeaks(items) +
-    '<div class="seg small" style="margin:14px 0;flex-wrap:wrap">' + Object.entries(filters).map(([k, [l, f]]) => '<button class="' + (hhFilter === k ? 'on' : '') + '" onclick="hhFilter=\'' + k + '\';hhView()">' + l + ' (' + hhHands.filter(f).length + ')</button>').join('') + '</div>' +
-    '<div class="study-body hh-body"><div class="panel hh-list"><table class="report hh-table"><tr><th>Data</th><th>Mão</th><th>Posição</th><th>Board</th><th>Pote</th><th>Pré</th><th>Flop</th><th>Turn</th><th>River</th><th>bb</th><th>EV−</th><th></th></tr>' + rows + '</table>' +
-    (list.length > 400 ? '<p class="hint">Mostrando as 400 mais recentes.</p>' : '') + (list.length ? '' : '<p class="hint">Nenhuma mão neste filtro.</p>') + '</div>' +
-    '<div class="panel">' + hhDetail(hhHands.find(h => h.id === hhSel)) + '</div></div>';
+    '<button class="mini-btn" onclick="hhClear()">Limpar tudo</button><span class="hint" id="hhProgress" style="margin:0">' + hhProgress + '</span></div>';
+  const maos = '<div class="seg small" style="margin:0 0 12px;flex-wrap:wrap">' + Object.entries(filters).map(([k, [l, f]]) => '<button class="' + (hhFilter === k ? 'on' : '') + '" onclick="hhFilter=\'' + k + '\';hhView()">' + l + ' (' + hhHands.filter(f).length + ')</button>').join('') + '</div>' +
+    '<div class="panel hh-list"><table class="report hh-table"><tr><th>Data</th><th>Mão</th><th>Posição</th><th>Board</th><th>Pote</th><th>Pré</th><th>Flop</th><th>Turn</th><th>River</th><th>bb</th><th>EV−</th><th></th></tr>' + rows + '</table>' +
+    (list.length > 400 ? '<p class="hint">Mostrando as 400 mais recentes.</p>' : '') + (list.length ? '' : '<p class="hint">Nenhuma mão neste filtro.</p>') + '</div>';
+  const flat = (x) => x.replace('<details class="panel hh-leaks"', '<details open class="panel hh-leaks flat"');
+  const none = (msg) => '<div class="panel"><p class="hint" style="margin:0">' + msg + '</p></div>';
+  const body = { resultados: () => flat(hhResultsBox()) || none('Importe pelo menos 2 mãos para ver o gráfico.'), stats: () => head + flat(hhStatsBox(items)),
+    leaks: () => flat(hhLeaks(items)) || none('Ainda não há decisões com nota.') }[hhSec]?.() ?? maos;
+  const sel = hhSec === 'maos' && hhHands.find(h => h.id === hhSel), old = $('.hh-drawer'), keep = old?.scrollTop;
+  el.innerHTML = input + tools + '<div class="hh-layout"><nav class="hh-sub" aria-label="Analisar">' + HH_SECS.map(([k, l, i]) => '<button class="' + (hhSec === k ? 'on' : '') + '" onclick="hhSec=\'' + k + '\';hhView()"><i>' + i + '</i>' + l + '</button>').join('') +
+    '</nav><div class="hh-main">' + body + '</div></div>';
+  let dr = document.getElementById('hhDrawer');
+  if (!dr) { dr = document.createElement('div'); dr.id = 'hhDrawer'; document.body.append(dr); }
+  dr.innerHTML = sel ? '<div class="hh-drawer-bg' + (old ? ' still' : '') + '" onclick="hhClose()"></div><aside class="hh-drawer' + (old ? ' still' : '') + '" aria-label="Mão">' + hhDetail(sel) + '</aside>' : '';
+  if (keep && $('.hh-drawer')) $('.hh-drawer').scrollTop = keep;
   hhPreGrid();
 }
 
@@ -4563,7 +4671,8 @@ function hhDetail(h) {
   const eff = h.eff || p?.eff;
   const at = hhListIds.indexOf(h.id);
   return '<div class="card-head"><h3>' + (h.tour ? 'Torneio' : 'Cash') + ' · ' + h.players + ' jogadores</h3><div class="hh-nav"><small class="pill">' + h.site + ' · ' + h.date + '</small>' +
-    '<button onclick="hhNav(-1)" title="Mão anterior (↑)"' + (at > 0 ? '' : ' disabled') + '>‹</button><button onclick="hhNav(1)" title="Próxima mão (↓)"' + (at >= 0 && at < hhListIds.length - 1 ? '' : ' disabled') + '>›</button></div></div>' +
+    '<button onclick="hhNav(-1)" title="Mão anterior (↑)"' + (at > 0 ? '' : ' disabled') + '>‹</button><button onclick="hhNav(1)" title="Próxima mão (↓)"' + (at >= 0 && at < hhListIds.length - 1 ? '' : ' disabled') + '>›</button>' +
+    '<button onclick="hhClose()" title="Fechar (Esc)">×</button></div></div>' +
     '<div class="rv-table"><div><small>Suas cartas</small><div class="cards">' + [h.cards.slice(0, 2), h.cards.slice(2)].map(c => cardEl(c, true)).join('') + '</div></div>' +
     '<div><small>Posição</small><b>' + h.heroPos + '</b></div>' + (h.villainPos ? '<div><small>Contra</small><b>' + h.villainPos + '</b></div>' : '') +
     (eff ? '<div><small>Stack efetivo</small><b>' + num(eff, 1) + ' bb</b></div>' : '') + '<div><small>Resultado</small><b class="' + (h.net >= 0 ? 'g-best' : 'g-blunder') + '">' + (h.net >= 0 ? '+' : '') + num(h.net, 1) + ' bb</b></div></div>' +
@@ -4632,7 +4741,7 @@ function hhReplayHtml(h) {
   const seats = s.order.map((p, i) => {
     const ang = Math.PI / 2 + (i - hi) * 2 * Math.PI / n, x = 50 + 45 * Math.cos(ang), y = 50 + 44 * Math.sin(ang);
     const k = s.kinds[p], amt = s.street[p], b = k === 'Fold' ? { kind: 'Fold' } : amt > 0 ? { kind: k === 'Allin' ? 'Allin' : 'Bet', amount: amt } : k === 'Check' ? { kind: 'Check' } : null;
-    if (b) bets += betSpot([x, y], b, cur0?.a?.pos === p ? 0 : null);
+    if (b) bets += betSpot([x, y], b, cur0?.a?.pos === p ? 0 : null, p === h.heroPos ? 'mine' : '');
     if (prev?.street[p] > 0) bets += potChip([x, y]);
     const left = stacks[i] != null ? stacks[i] - s.inv[p] - s.street[p] : null, me = p === h.heroPos;
     const turn = s.steps[hhRep.step]?.a?.pos === p;
@@ -4686,6 +4795,11 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); hhRepGo(e.key === 'ArrowLeft' ? -1 : 1); }
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); hhNav(e.key === 'ArrowUp' ? -1 : 1); }
 });
+// Subpáginas do Analisar; a mão escolhida abre numa gaveta sobre a lista (Esc fecha).
+let hhSec = 'maos';
+const HH_SECS = [['maos', 'Mãos', '☰'], ['resultados', 'Resultados', '↗'], ['stats', 'Estatísticas', '▤'], ['leaks', 'Leaks', '⚠']];
+function hhClose() { hhSel = null; hhView(); }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && curPage === 'analisar' && !sub && hhSel && $('.hh-drawer')) hhClose(); });
 // Mão anterior/próxima na ordem da lista (com o filtro atual).
 let hhListIds = [];
 function hhNav(d) {
@@ -4984,7 +5098,7 @@ function hhLeaks(items) {
 function hhPickLeak(i) {
   const g = hhLeakRows[i];
   if (!g) return;
-  hhLeak = { dim: hhLeakDim, key: g.key }; hhFilter = 'leak'; hhSel = null;
+  hhLeak = { dim: hhLeakDim, key: g.key }; hhFilter = 'leak'; hhSel = null; hhSec = 'maos';
   hhView();
 }
 
