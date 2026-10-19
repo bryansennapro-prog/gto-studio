@@ -126,6 +126,16 @@
   .hh-acts b { margin-right: 3px; font-size: 12px; color: var(--muted); }
   .hh-nav { display: flex; gap: 4px; align-items: center; }
   .hh-nav button { padding: 2px 9px; }
+  .st-row { display: grid; grid-template-columns: minmax(0, 1.4fr) 70px 60px minmax(80px, 1fr) 64px; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13px; }
+  .st-row small { display: block; color: var(--muted); font-size: 11px; }
+  .st-row.few { opacity: .55; }
+  .st-me, .st-gto { text-align: right; font-weight: 700; } .st-gto { color: var(--muted); }
+  .st-bar { position: relative; height: 8px; border-radius: 4px; background: var(--empty); }
+  .st-bar::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); }
+  .st-bar i { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+  .st-diff { text-align: right; font-weight: 700; font-size: 12px; }
+  .table-scroll { overflow-x: auto; }
+  @media (max-width: 640px) { .st-row { grid-template-columns: minmax(0, 1fr) 58px 52px; } .st-row .st-bar, .st-row .st-diff { grid-column: 1 / -1; } .st-row > div:first-child small { display: none; } }
   .hh-chart { width: 100%; height: 170px; display: block; margin: 12px 0 6px; }
   .hh-chart path { fill: none; stroke: var(--good); stroke-width: 2; vector-effect: non-scaling-stroke; }
   .hh-chart line { stroke: var(--line); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
@@ -4517,7 +4527,7 @@ function hhView() {
       return n && !hhBusy ? '<button class="mini-btn" onclick="hhSolveMissing()" title="Resolve no navegador e guarda neste aparelho">Resolver no aparelho os ' + n + ' flops que faltam</button>' : ''; })() +
     (hhBusy && local.state === 'solving' ? '<button class="mini-btn" onclick="hhStopSolve()">Parar</button>' : '') +
     '<button class="mini-btn" onclick="hhClear()">Limpar tudo</button><span class="hint" id="hhProgress" style="margin:0">' + hhProgress + '</span></div></div>' +
-    hhResultsBox() + hhLeaks(items) +
+    hhResultsBox() + hhStatsBox(items) + hhLeaks(items) +
     '<div class="seg small" style="margin:14px 0;flex-wrap:wrap">' + Object.entries(filters).map(([k, [l, f]]) => '<button class="' + (hhFilter === k ? 'on' : '') + '" onclick="hhFilter=\'' + k + '\';hhView()">' + l + ' (' + hhHands.filter(f).length + ')</button>').join('') + '</div>' +
     '<div class="study-body hh-body"><div class="panel hh-list"><table class="report hh-table"><tr><th>Data</th><th>Mão</th><th>Posição</th><th>Board</th><th>Pote</th><th>Pré</th><th>Flop</th><th>Turn</th><th>River</th><th>bb</th><th>EV−</th><th></th></tr>' + rows + '</table>' +
     (list.length > 400 ? '<p class="hint">Mostrando as 400 mais recentes.</p>' : '') + (list.length ? '' : '<p class="hint">Nenhuma mão neste filtro.</p>') + '</div>' +
@@ -4854,21 +4864,97 @@ function hhLeakItems() {
       const n = st.g && preSol && preNode(st.hist);
       if (!n) continue;
       const kind = (a) => preAct2(a).kind, mine = kind(n.actions[st.i]), gto = kind(n.actions[n.strat[p.k].indexOf(Math.max(...n.strat[p.k]))]);
-      out.push({ h, loss: st.loss, dev: dev(st.g), want: 'pre-' + gto, type: (mine === gto ? ACTION_NAME[mine] + ' com tamanho diferente' : ACTION_NAME[mine] + ' quando o GTO ' + HH_GTO_VERB[gto]) + ' (pré-flop)',
+      out.push({ h, g: st.g, loss: st.loss, dev: dev(st.g), want: 'pre-' + gto, type: (mine === gto ? ACTION_NAME[mine] + ' com tamanho diferente' : ACTION_NAME[mine] + ' quando o GTO ' + HH_GTO_VERB[gto]) + ' (pré-flop)',
         street: 'Pré-flop', pos: h.heroPos, role: null, preset: 'Pré-flop 100bb · ' + st.desc.replace(h.heroPos + ' ', '') });
     }
     else if (p?.g) {
       const go = p.mode === 'push' ? 'Shove' : 'Call';
-      out.push({ h, loss: p.loss, dev: dev(p.g), want: p.mode + (p.freq >= 0.5), type: p.go ? go + ' fora do range Nash' : 'Fold com mão de ' + go.toLowerCase(),
+      out.push({ h, g: p.g, loss: p.loss, dev: dev(p.g), want: p.mode + (p.freq >= 0.5), type: p.go ? go + ' fora do range Nash' : 'Fold com mão de ' + go.toLowerCase(),
         street: 'Pré-flop', pos: h.heroPos, role: null, preset: 'Push/fold · ' + (p.mode === 'push' ? 'shove' : 'call de all-in') });
     }
     if (r?.status === 'ok') for (const d of r.decisions) if (d.g) {
       const mine = d.actions[d.chosen].kind, gto = d.actions[d.freqs.indexOf(Math.max(...d.freqs))].kind;
-      out.push({ h, loss: d.loss, dev: dev(d.g), want: gto, type: mine === gto ? ACTION_NAME[mine] + ' com tamanho diferente do GTO' : ACTION_NAME[mine] + ' quando o GTO ' + HH_GTO_VERB[gto],
+      out.push({ h, g: d.g, loss: d.loss, dev: dev(d.g), want: gto, type: mine === gto ? ACTION_NAME[mine] + ' com tamanho diferente do GTO' : ACTION_NAME[mine] + ' quando o GTO ' + HH_GTO_VERB[gto],
         street: d.street, pos: h.heroPos, role: h.heroRole, preset: r.preset });
     }
   }
   return out;
+}
+
+// ---------- importar histórico: estatísticas x GTO ----------
+// Cada estatística é [vezes, oportunidades]. GTO: soma, nos nós da árvore do pré-flop, a probabilidade do nó (prob) vezes a
+// frequência da ação no range de quem age (combos × reach); os eventos são disjuntos (ex.: o primeiro raise só acontece num nó).
+const HH_STATS = [['vpip', 'VPIP', 'Entra no pote por vontade própria (call ou raise), em % das mãos'], ['pfr', 'PFR', 'Dá raise no pré-flop, em % das mãos'],
+  ['rfi', 'RFI', 'Abre com raise quando todos foldaram até você'], ['tb', '3-bet', 'Dá 3-bet quando enfrenta um open'], ['f3', 'Fold vs 3-bet', 'Folda quando abre e leva 3-bet']];
+const statNew = () => ({ vpip: [0, 0], pfr: [0, 0], rfi: [0, 0], tb: [0, 0], f3: [0, 0] });
+let preGtoCache = null;
+function preGtoStats() {
+  if (preGtoCache?.sol === preSol) return preGtoCache.st;
+  const st = Object.fromEntries(preSol.seats.map(X => [X, { ...statNew(), vpip: [0, 1], pfr: [0, 1] }])), isR = (a) => /^[RA]/.test(a);
+  for (const n of preSol.nodes) {
+    const X = n.player, mine = n.hist.filter(e => e.startsWith(X + ':')).map(e => e.split(':')[1]), raises = n.hist.filter(e => isR(e.split(':')[1])), x = st[X];
+    const f = n.actions.map(() => 0);
+    let w = 0;
+    n.strat.forEach((sk, k) => { const r = PRE_COMBOS[k] * n.reach[k]; w += r; sk.forEach((v, a) => (f[a] += r * v)); });
+    const P = (pred) => n.actions.reduce((t, a, i) => t + (pred(a) ? f[i] / (w * 1000) : 0), 0), add = (k, pred) => { x[k][0] += n.prob * P(pred); x[k][1] += n.prob; };
+    if (!mine.some(a => a !== 'F')) x.vpip[0] += n.prob * P(a => a !== 'F');
+    if (!mine.some(isR)) x.pfr[0] += n.prob * P(isR);
+    if (!mine.length && !raises.length) add('rfi', isR);
+    if (!mine.length && raises.length === 1) add('tb', isR);
+    if (mine.length === 1 && isR(mine[0]) && raises.length === 2 && raises[0].startsWith(X + ':')) add('f3', a => a === 'F');
+  }
+  preGtoCache = { sol: preSol, st };
+  return st;
+}
+// As mesmas estatísticas nas mãos importadas (h.pre: ações do pré-flop em ordem, sem os blinds).
+function hhPreStats(hands) {
+  const st = {};
+  for (const h of hands) {
+    const x = (st[h.heroPos] ||= statNew()), acts = h.pre, mine = acts.flatMap((a, i) => a.pos === h.heroPos ? [i] : []);
+    x.vpip[1]++; x.pfr[1]++;
+    if (mine.some(i => acts[i].kind !== 'Fold' && acts[i].kind !== 'Check')) x.vpip[0]++;
+    if (mine.some(i => acts[i].kind === 'Raise')) x.pfr[0]++;
+    if (!mine.length) continue;
+    const before = acts.slice(0, mine[0]), raises = before.filter(a => a.kind === 'Raise').length, first = acts[mine[0]];
+    if (before.every(a => a.kind === 'Fold')) { x.rfi[1]++; if (first.kind === 'Raise') x.rfi[0]++; }
+    if (raises === 1) { x.tb[1]++; if (first.kind === 'Raise') x.tb[0]++; }
+    if (!raises && first.kind === 'Raise' && mine.length > 1 && acts.slice(mine[0] + 1, mine[1]).filter(a => a.kind === 'Raise').length === 1) {
+      x.f3[1]++; if (acts[mine[1]].kind === 'Fold') x.f3[0]++;
+    }
+  }
+  return st;
+}
+let hhStatsOpen = false, hhStatPos = 'all';
+function hhStatsBox(items) {
+  const graded = items.filter(x => x.g);
+  const row = (label, xs) => xs.length ? '<tr><td>' + label + '</td><td>' + xs.length + '</td>' + GRADES.map(([k, , cls]) => '<td class="' + cls + '">' + pct(xs.filter(x => x.g === k).length / xs.length) + '</td>').join('') +
+    '<td>−' + num(xs.reduce((t, x) => t + x.loss, 0)) + ' bb</td></tr>' : '';
+  const streets = graded.length ? '<h4>Notas por street</h4><div class="table-scroll"><table class="report"><tr><th>Street</th><th>Decisões</th>' + GRADES.map(([, l]) => '<th>' + l + '</th>').join('') + '<th>EV perdido</th></tr>' +
+    row('Todas', graded) + ['Pré-flop', 'Flop', 'Turn', 'River'].map(st => row(st, graded.filter(x => x.street === st))).join('') + '</table></div>' : '';
+  const hands = hhHands.filter(hhCashOk);
+  let pre = '';
+  if (hands.length && !preSol) { preLoad().then(() => curPage === 'analisar' && !sub && hhView()).catch(() => {}); pre = '<p class="hint">Carregando a solução do pré-flop…</p>'; }
+  else if (hands.length) {
+    const me = hhPreStats(hands), gto = preGtoStats(), P = hhStatPos;
+    const pick = (st, k) => (P === 'all' ? SEATS : [P]).reduce((a, x) => st[x]?.[k] ? [a[0] + st[x][k][0], a[1] + st[x][k][1]] : a, [0, 0]);
+    const rows = HH_STATS.map(([k, label, desc]) => {
+      const m = pick(me, k), g = pick(gto, k);
+      if (!g[1]) return '';
+      const gv = g[0] / g[1], mv = m[1] ? m[0] / m[1] : null, d = mv == null ? 0 : 100 * (mv - gv), few = m[1] < 30;
+      const color = Math.abs(d) < 3 ? 'var(--good)' : Math.abs(d) < 8 ? 'var(--warn)' : 'var(--primary)', w = Math.min(50, Math.abs(d) * 2.5).toFixed(1);
+      return '<div class="st-row' + (few ? ' few' : '') + '" title="' + desc + '"><div><b>' + label + '</b><small>' + desc + '</small></div>' +
+        '<span class="st-me">' + (mv == null ? '—' : pct(mv)) + '<small>' + m[1] + ' vez' + (m[1] === 1 ? '' : 'es') + '</small></span><span class="st-gto">' + pct(gv) + '<small>GTO</small></span>' +
+        '<div class="st-bar">' + (mv == null ? '' : '<i style="' + (d >= 0 ? 'left' : 'right') + ':50%;width:' + w + '%;background:' + color + '"></i>') + '</div>' +
+        '<span class="st-diff" style="color:' + (mv == null ? 'var(--muted)' : color) + '">' + (mv == null ? '' : (d >= 0 ? '+' : '−') + num(Math.abs(d), 1) + ' pts') + '</span></div>';
+    }).join('');
+    pre = '<h4>Pré-flop comparado com o GTO</h4><div class="seg small" style="margin:0 0 10px;flex-wrap:wrap">' + ['all', ...SEATS].map(x => '<button class="' + (hhStatPos === x ? 'on' : '') + '" onclick="hhStatPos=\'' + x + '\';hhView()">' +
+      (x === 'all' ? 'Todas' : x) + ' (' + (x === 'all' ? hands.length : hands.filter(h => h.heroPos === x).length) + ')</button>').join('') + '</div>' + rows +
+      '<p class="hint">Mãos de cash com 4 a 6 jogadores e 60 a 150 bb, comparadas com a solução da aba Pré-flop (6-max, 100bb). A barra mostra quanto você joga a mais (direita) ou a menos (esquerda) que o GTO. ' +
+      'Com menos de 30 vezes a diferença ainda é mais sorte do que estilo (linha apagada).</p>';
+  }
+  if (!streets && !pre) return '';
+  return '<details class="panel hh-leaks"' + (hhStatsOpen ? ' open' : '') + ' ontoggle="hhStatsOpen=this.open"><summary><b>Estatísticas x GTO</b><small>' + hands.length + ' mãos de cash no pré-flop · ' +
+    graded.length + ' decisões com nota</small></summary>' + pre + streets + '</details>';
 }
 
 function hhLeaks(items) {
