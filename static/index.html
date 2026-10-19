@@ -120,6 +120,15 @@
   .runout-table .card { width: 26px; height: 34px; font-size: 13px; }
   .summary.mini { height: 8px; margin: 2px 0; }
   .fav-list { display: grid; gap: 12px; }
+  .home-hh { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .home-hh small { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  .home-hh b { font-size: 20px; }
+  .hh-acts b { margin-right: 3px; font-size: 12px; color: var(--muted); }
+  .hh-nav { display: flex; gap: 4px; align-items: center; }
+  .hh-nav button { padding: 2px 9px; }
+  .hh-chart { width: 100%; height: 170px; display: block; margin: 12px 0 6px; }
+  .hh-chart path { fill: none; stroke: var(--good); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .hh-chart line { stroke: var(--line); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
   .hh-replay { max-width: 640px; margin: 26px auto 18px; }
   .replay-ctl { justify-content: center; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; text-align: center; }
   .replay-ctl button { min-width: 38px; }
@@ -622,7 +631,7 @@
   .dropzone:hover, .dropzone.over { border-color: var(--primary); background: var(--primary-soft); }
   .cards.mini { display: inline-flex; gap: 2px; vertical-align: middle; }
   .cards.mini .card { width: 18px; height: 24px; font-size: 10px; border-radius: 3px; }
-  .hh-body { grid-template-columns: minmax(0, .85fr) minmax(0, 1.3fr); }
+  .hh-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
   .hh-list { padding: 8px; max-height: 70vh; overflow: auto; }
   .hh-table td { padding: 6px; white-space: nowrap; }
   .hh-table tr[onclick] { cursor: pointer; }
@@ -729,7 +738,7 @@
     <a href="#/estudar"><i class="ico-box">▦</i><span><b>Estudar</b><small>Estratégia mão a mão na grade 13×13</small></span></a>
     <a href="#/resolver"><i class="ico-box">⚙</i><span><b>Resolver</b><small>Resolva qualquer spot pós-flop</small></span></a>
     <a href="#/biblioteca/relatorios"><i class="ico-box">▤</i><span><b>Relatórios</b><small>Bet e check em cada flop da Biblioteca</small></span></a>
-    <a href="#/biblioteca"><i class="ico-box">❒</i><span><b>Biblioteca</b><small>300 spots prontos e busca pelo flop</small></span></a>
+    <a href="#/biblioteca"><i class="ico-box">❒</i><span><b>Biblioteca</b><small>Spots prontos e busca pelo flop</small></span></a>
     <a href="#/treinar/jogar"><i class="ico-box">◎</i><span><b>Treinar</b><small>Jogue contra o GTO, com nota</small></span></a>
     <a href="#/treinar/construtor"><i class="ico-box">▧</i><span><b>Construtor de ranges</b><small>Pinte o range e compare</small></span></a>
     <a href="#/treinar/drills"><i class="ico-box">☰</i><span><b>Drills</b><small>Séries de mãos prontas e as suas</small></span></a>
@@ -2142,7 +2151,7 @@ const store = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
   set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} onStoreSet(key); },
 };
-const DEFAULT_PREFS = { feedback: 'end', hero: 'random', source: 'library', format: 'all', preset: 'all', start: 'flop', depth: 'full', mode: 'normal' };
+const DEFAULT_PREFS = { feedback: 'end', hero: 'random', source: 'library', format: 'all', preset: 'all', start: 'flop', depth: 'full', mode: 'normal', pot: 'all' };
 const prefs = { ...DEFAULT_PREFS, ...store.get('gto-treino-prefs', {}) };
 if (prefs.depth === 'flop') prefs.depth = 'street';
 if (BACKEND !== 'wasm') prefs.source = 'open';
@@ -2182,8 +2191,9 @@ function gradeMix(k, mix, pot) {
 
 const libraryPool = () => {
   const group = { mtt: MTT, cash: CASH }[prefs.format];
-  const pool = libraryIndex.filter(s => prefs.preset !== 'all' ? s.preset === prefs.preset
-    : !group || PRESETS.find(p => p.name === s.preset)?.group === group);
+  const potOk = (s) => prefs.preset !== 'all' || prefs.pot === 'all' || /[34]-bet/.test(s.preset) === (prefs.pot === '3bet');
+  const pool = libraryIndex.filter(s => (prefs.preset !== 'all' ? s.preset === prefs.preset
+    : !group || PRESETS.find(p => p.name === s.preset)?.group === group) && potOk(s));
   return pool.length ? pool : libraryIndex;
 };
 
@@ -2195,17 +2205,18 @@ async function randomSpot() {
   try { await loadSpot(weightedPick(libraryPool(), () => 1)); } finally { toast(null); }
 }
 
-async function newHand() {
+// fixed: { hero, heroCombo, villainCombo } repete a mão no mesmo spot (turn e river saem de novo).
+async function newHand(fixed) {
   if (trainer && !trainer.saved && trainer.grades.length) saveHand();
-  if (prefs.source === 'library') await randomSpot();
+  if (prefs.source === 'library' && !fixed) await randomSpot();
   const root = await api('/api/node', { history: [] });
   if (root.type !== 'action') throw new Error('A solução aberta não começa numa decisão.');
   // Começando no turn ou no river, as streets anteriores são jogadas pelo GTO; se a mão acabar antes, sorteia outra.
   for (let tries = 0; tries < 12; tries++) {
-    const hero = prefs.hero === 'random' ? (Math.random() < .5 ? 'OOP' : 'IP') : prefs.hero;
+    const hero = fixed?.hero || (prefs.hero === 'random' ? (Math.random() < .5 ? 'OOP' : 'IP') : prefs.hero);
     const [mine, theirs] = hero === 'OOP' ? [root.ranges[0], root.ranges[1]] : [root.ranges[1], root.ranges[0]];
-    const heroCombo = weightedPick(mine.combos, k => k.weight).combo;
-    const villainCombo = weightedPick(theirs.combos.filter(k => !overlaps(k.combo, heroCombo)), k => k.weight).combo;
+    const heroCombo = fixed?.heroCombo || weightedPick(mine.combos, k => k.weight).combo;
+    const villainCombo = fixed?.villainCombo || weightedPick(theirs.combos.filter(k => !overlaps(k.combo, heroCombo)), k => k.weight).combo;
     trainer = {
       hero, heroCombo, villainCombo, history: [], log: [], node: null, feedback: null, over: false,
       grades: [], evLost: 0, spot: spot?.label || 'Solução aberta', reached: false, last: {}, bets: {}, collect: {}, actN: 0, decisions: [], foldBy: null,
@@ -2272,7 +2283,8 @@ function saveHand() {
   // replay: o necessário para rever a mão (spot, ações e cartas, decisões com números arredondados).
   const r4 = (x) => Math.round(x * 1e4) / 1e4;
   const replay = { id: spot?.id || 'open', h: [...t.history], d: t.decisions.map(d => ({ ...d, pot: r4(d.pot), loss: r4(d.loss), freqs: d.freqs.map(r4), evs: d.evs.map(r4), mix: d.mix?.map(r4) })) };
-  handLog = [...handLog, { t: Date.now(), spot: t.spot, hero: t.hero, combo: t.heroCombo, villain: t.villainCombo, grades: t.grades, ev: t.evLost, replay }].slice(-500);
+  t.key = Date.now();
+  handLog = [...handLog, { t: t.key, spot: t.spot, hero: t.hero, combo: t.heroCombo, villain: t.villainCombo, grades: t.grades, ev: t.evLost, replay }].slice(-500);
   store.set('gto-treino-historico', handLog);
 }
 
@@ -2350,7 +2362,9 @@ function trainerSetup() {
   return '<div class="setup-compact">' +
     (BACKEND === 'wasm' ? row('Spots', seg('source', [['library', 'Aleatórios da Biblioteca'], ['open', 'Solução aberta']])) : '') +
     (prefs.source === 'library' ? row('Formato', seg('format', [['all', 'Todos'], ['mtt', 'Torneio'], ['cash', 'Cash']]) + presetSelect) : '') +
-    row('Ponto de partida', seg('start', [['flop', 'Flop'], ['turn', 'Turn'], ['river', 'River']])) +
+    (prefs.source === 'library' && prefs.preset === 'all' ? row('Pote', seg('pot', [['all', 'Qualquer'], ['srp', 'Pote simples'], ['3bet', '3-bet e 4-bet']])) : '') +
+    row('Ponto de partida', seg('start', [['flop', 'Flop'], ['turn', 'Turn'], ['river', 'River']]).replace('<div class="seg">',
+      '<div class="seg"><button onclick="location.hash=\'#/preflop/treinar\'" title="Treino do pré-flop: cash 6-max 100bb, pela solução da aba Pré-flop">Pré-flop</button>')) +
     '<details class="all-settings"' + (setupOpen ? ' open' : '') + ' ontoggle="setupOpen=this.open"><summary>⚙ Todas as configurações</summary><div class="setup-compact" style="margin-top:10px">' +
     row('Jogar', seg('depth', [['street', 'Só uma street'], ['full', 'Até o fim']])) +
     row('Modo', seg('mode', [['normal', 'Normal'], ['rng', 'RNG'], ['freq', 'Frequência']])) +
@@ -2434,8 +2448,10 @@ function trainerView() {
   // Durante a mão: controles à esquerda, linha de ação no topo, mesa, botões grandes e a nota.
   let below = '';
   if (t.over) {
-    below = '<div class="big-actions"><button style="--c:var(--primary)" onclick="startHand()">Próxima mão<kbd>Enter</kbd></button></div>' +
-      handSummary(t.decisions, { result: trainerResult(t) });
+    const go = (d) => t.key ? { ...d, go: 'location.hash=\'#/treinar/rever/' + t.key + '/' + d.at + '\'' } : d;
+    below = '<div class="big-actions"><button style="--c:var(--fold)" onclick="repeatHand()" title="Mesmo spot, mesmas cartas suas e do vilão">↻ Repetir a mão</button>' +
+      '<button style="--c:var(--primary)" onclick="startHand()">Próxima mão<kbd>Enter</kbd></button></div>' +
+      handSummary(t.decisions.map(go), { result: trainerResult(t), extra: t.key && t.decisions.length ? '<p class="hint">Clique numa decisão para rever a mão na mesa a partir dela.</p>' : '' });
   } else if (prefs.mode === 'freq') {
     const even = Math.round(100 / n.actions.length / 5) * 5;
     below = '<div id="mix" class="mix">' + n.actions.map(a => '<label>' + actionLabel(a) +
@@ -2456,6 +2472,15 @@ function trainerView() {
     '<button title="Drills" onclick="stopTraining()">☰</button></nav>';
   el.innerHTML = crumb('Jogar mãos') + drillBanner() + '<div class="play2 playing">' + controls +
     '<div class="play-center">' + (n ? actionLine(n, { nav: false }) : '') + '<div class="panel table">' + pokerTable(t) + below + '</div></div>' + right + '</div>';
+}
+
+async function repeatHand() {
+  const t = trainer;
+  if (trainerBusy || !t) return;
+  trainerBusy = true;
+  try { await newHand({ hero: t.hero, heroCombo: t.heroCombo, villainCombo: t.villainCombo }); }
+  catch (err) { $('#trainer').innerHTML = `<div class="error">${err.message}</div><button onclick="trainer=null;trainerView()">Voltar</button>`; }
+  finally { trainerBusy = false; }
 }
 
 async function startHand() {
@@ -2695,7 +2720,12 @@ function reportTable(spots, isCurrent = () => false, open = 'openSpot') {
 function homeView() {
   syncPanel();
   const all = summarize(handLog);
-  $('#homeStats').innerHTML = '<div class="card-head"><h3>Estatísticas dos treinos</h3><a href="#/treinar/historico" title="Ver histórico">›</a></div>' + statsBlock(all);
+  const done = hhHands.filter(h => hhResults[h.id]?.status === 'ok' || hhPreRes[h.id]?.g);
+  const lost = done.reduce((x, h) => x + (hhResults[h.id]?.ev || 0) + (hhPreRes[h.id]?.g ? hhPreRes[h.id].loss || 0 : 0), 0);
+  $('#homeStats').innerHTML = '<div class="card-head"><h3>Estatísticas dos treinos</h3><a href="#/treinar/historico" title="Ver histórico">›</a></div>' + statsBlock(all) +
+    '<div class="card-head" style="margin-top:18px"><h3>Análise de mãos</h3><a href="#/analisar" title="Abrir o Analisar">›</a></div><div class="nums home-hh">' +
+    '<div><small>Importadas</small><b>' + hhHands.length + '</b></div><div><small>Analisadas</small><b>' + done.length + '</b></div>' +
+    '<div><small>EV perdido</small><b>' + num(lost, 1) + ' bb</b></div><div><small>Resultado</small><b>' + sign(hhHands.reduce((x, h) => x + (h.net || 0), 0)) + ' bb</b></div></div>';
 }
 
 // ---------- atalhos de teclado ----------
@@ -3732,6 +3762,11 @@ async function replayView() {
       replaying = { x, steps, pos: 0, nodes, t: { hero: x.hero, heroCombo: x.combo, villainCombo: x.villain, spot: x.spot, last: {}, bets: {} } };
     } catch (err) { return fail(err.message); }
   }
+  // #/treinar/rever/<mão>/<passo>: abre direto na decisão clicada no resumo.
+  const at = Number(location.hash.split('/')[4]), k = replaying.steps.indexOf(at);
+  if (k > 0 && k !== replaying.pos) {
+    try { replaying.nodes[at] ??= await api('/api/node', { history: replaying.x.replay.h.slice(0, at) }); replaying.pos = k; } catch {}
+  }
   replayShow();
 }
 
@@ -4458,11 +4493,20 @@ function hhView() {
     return pre + '<small>' + (r?.status === 'unsup' ? 'sem spot parecido' : p?.out ? 'fora do modelo pré-flop' : HH_TYPE[h.situation.type]) + '</small>';
   };
   const lossOf = (h) => (res(h)?.ev || 0) + (preOf(h)?.loss || 0);
+  // Suas ações em cada street (R raise, C call, X check, B bet, F fold, A all-in), na cor da nota quando houver.
+  const LET = { Fold: 'F', Check: 'X', Call: 'C', Bet: 'B', Raise: 'R' };
+  const acts = (h) => {
+    const gs = Object.fromEntries(hhDs(h).filter(d => d.rep != null && d.g).map(d => [d.rep, d.g])), steps = hhSteps(h).steps;
+    return ['pre', 'flop', 'turn', 'river'].map(st => '<td class="hh-acts">' + steps.map((x, i) => x.street === st && x.a?.pos === h.heroPos
+      ? '<b' + (gs[i] ? ' style="color:' + GRADE_COLOR[gs[i]] + '" title="' + gradeOf(gs[i])[1] + '"' : ' title="sem nota"') + '>' + (x.a.allin ? 'A' : LET[x.a.kind] || '?') + '</b>' : '').join('') + '</td>').join('');
+  };
+  const POT = { nopf: '—', multi: 'Multi', allin: 'All-in', limp: 'Limp', '4bet': '4-bet', srp: 'SRP', '3bet': '3-bet' };
+  hhListIds = list.slice(0, 400).map(h => h.id);
   const rows = list.slice(0, 400).map(h => '<tr class="' + (h.id === hhSel ? 'on' : '') + '" onclick="hhSel=\'' + h.id + '\';hhView()"><td><small>' + h.date.slice(5, 16) + '</small></td>' +
     '<td>' + cardsSmall([h.cards.slice(0, 2), h.cards.slice(2)]) + '</td><td>' + h.heroPos + (h.villainPos ? ' <small>vs ' + h.villainPos + '</small>' : '') + '</td>' +
-    '<td>' + (h.board.length ? cardsSmall(h.board) : '<small>—</small>') + '</td>' +
+    '<td>' + (h.board.length ? cardsSmall(h.board) : '<small>—</small>') + '</td><td><small>' + (POT[h.situation.type] || '') + '</small></td>' + acts(h) +
     '<td class="' + (h.net >= 0 ? 'g-best' : 'g-blunder') + '">' + (h.net >= 0 ? '+' : '') + num(h.net, 1) + '</td>' +
-    '<td>' + statusOf(h) + '</td><td>' + (lossOf(h) > 0.005 ? '−' + num(lossOf(h)) : '') + '</td></tr>').join('');
+    '<td>' + (lossOf(h) > 0.005 ? '−' + num(lossOf(h)) : '') + '</td><td>' + statusOf(h).replace(/<i class="dot[^>]*><\/i>/g, '') + '</td></tr>').join('');
   el.innerHTML = input + '<div class="panel hh-head"><div class="statgrid"><div class="nums">' +
     '<div><small>Mãos importadas</small><b data-count="' + hhHands.length + '" data-fmt="int">' + hhHands.length + '</b></div>' +
     '<div><small>Viu o flop</small><b>' + sawFlop.length + '</b></div><div><small>Analisadas</small><b>' + analyzed.length + '</b></div>' +
@@ -4473,9 +4517,9 @@ function hhView() {
       return n && !hhBusy ? '<button class="mini-btn" onclick="hhSolveMissing()" title="Resolve no navegador e guarda neste aparelho">Resolver no aparelho os ' + n + ' flops que faltam</button>' : ''; })() +
     (hhBusy && local.state === 'solving' ? '<button class="mini-btn" onclick="hhStopSolve()">Parar</button>' : '') +
     '<button class="mini-btn" onclick="hhClear()">Limpar tudo</button><span class="hint" id="hhProgress" style="margin:0">' + hhProgress + '</span></div></div>' +
-    hhLeaks(items) +
+    hhResultsBox() + hhLeaks(items) +
     '<div class="seg small" style="margin:14px 0;flex-wrap:wrap">' + Object.entries(filters).map(([k, [l, f]]) => '<button class="' + (hhFilter === k ? 'on' : '') + '" onclick="hhFilter=\'' + k + '\';hhView()">' + l + ' (' + hhHands.filter(f).length + ')</button>').join('') + '</div>' +
-    '<div class="study-body hh-body"><div class="panel hh-list"><table class="report hh-table"><tr><th>Data</th><th>Mão</th><th>Posição</th><th>Board</th><th>bb</th><th>Notas</th><th>EV−</th></tr>' + rows + '</table>' +
+    '<div class="study-body hh-body"><div class="panel hh-list"><table class="report hh-table"><tr><th>Data</th><th>Mão</th><th>Posição</th><th>Board</th><th>Pote</th><th>Pré</th><th>Flop</th><th>Turn</th><th>River</th><th>bb</th><th>EV−</th><th></th></tr>' + rows + '</table>' +
     (list.length > 400 ? '<p class="hint">Mostrando as 400 mais recentes.</p>' : '') + (list.length ? '' : '<p class="hint">Nenhuma mão neste filtro.</p>') + '</div>' +
     '<div class="panel">' + hhDetail(hhHands.find(h => h.id === hhSel)) + '</div></div>';
   hhPreGrid();
@@ -4507,7 +4551,9 @@ function hhDetail(h) {
   const lastPre = p?.cash && preSol && preNode(p.steps.at(-1).hist);
   if (lastPre) analysis += '<div class="range-head" style="margin-top:14px"><b>' + preDesc(lastPre) + '</b><span class="pill">cash 6-max · 100bb</span></div>' + preGrid(lastPre, p.k, false);
   const eff = h.eff || p?.eff;
-  return '<div class="card-head"><h3>' + (h.tour ? 'Torneio' : 'Cash') + ' · ' + h.players + ' jogadores</h3><small class="pill">' + h.site + ' · ' + h.date + '</small></div>' +
+  const at = hhListIds.indexOf(h.id);
+  return '<div class="card-head"><h3>' + (h.tour ? 'Torneio' : 'Cash') + ' · ' + h.players + ' jogadores</h3><div class="hh-nav"><small class="pill">' + h.site + ' · ' + h.date + '</small>' +
+    '<button onclick="hhNav(-1)" title="Mão anterior (↑)"' + (at > 0 ? '' : ' disabled') + '>‹</button><button onclick="hhNav(1)" title="Próxima mão (↓)"' + (at >= 0 && at < hhListIds.length - 1 ? '' : ' disabled') + '>›</button></div></div>' +
     '<div class="rv-table"><div><small>Suas cartas</small><div class="cards">' + [h.cards.slice(0, 2), h.cards.slice(2)].map(c => cardEl(c, true)).join('') + '</div></div>' +
     '<div><small>Posição</small><b>' + h.heroPos + '</b></div>' + (h.villainPos ? '<div><small>Contra</small><b>' + h.villainPos + '</b></div>' : '') +
     (eff ? '<div><small>Stack efetivo</small><b>' + num(eff, 1) + ' bb</b></div>' : '') + '<div><small>Resultado</small><b class="' + (h.net >= 0 ? 'g-best' : 'g-blunder') + '">' + (h.net >= 0 ? '+' : '') + num(h.net, 1) + ' bb</b></div></div>' +
@@ -4541,7 +4587,11 @@ function hhDs(h) {
     link: 'javascript:hhOpenStudy(\'' + h.id + '\', [' + d.at.join(',') + '])' })) : [])];
   const mine = {}, used = {};
   hhSteps(h).steps.forEach((st, i) => { if (st.a?.pos === h.heroPos) (mine[st.street] ||= []).push(i); });
-  for (const d of ds) { const st = d.street === 'Pré-flop' ? 'pre' : d.street.toLowerCase(); used[st] = (used[st] ?? -1) + 1; d.rep = mine[st]?.[used[st]]; }
+  for (const d of ds) {
+    const st = d.street === 'Pré-flop' ? 'pre' : d.street.toLowerCase();
+    used[st] = (used[st] ?? -1) + 1; d.rep = mine[st]?.[used[st]];
+    if (d.rep != null) d.go = 'hhRepTo(' + d.rep + ', true)';
+  }
   return ds;
 }
 function hhReplayState(h, upto) {
@@ -4591,7 +4641,7 @@ function hhReplayHtml(h) {
 // Na vez de uma decisão sua: o que você fez e o que o GTO faria.
 function hhDecisionHtml(h, ds) {
   const d = ds.find(x => x.rep === hhRep.step);
-  if (d) return '<div class="rep-dec">' + stepCard({ ...d, rep: null }) + '</div>';
+  if (d) return '<div class="rep-dec">' + stepCard({ ...d, go: null }) + '</div>';
   return ds.some(x => x.rep != null) ? '<p class="hint rep-hint">As ações com bolinha colorida são as suas decisões com nota: clique para ver o que o GTO faria.</p>' : '';
 }
 // Linha do tempo por street; clicar numa ação leva a mesa até ela.
@@ -4624,7 +4674,34 @@ function hhRepGo(d) {
 document.addEventListener('keydown', (e) => {
   if (curPage !== 'analisar' || sub || !hhRep.id || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); hhRepGo(e.key === 'ArrowLeft' ? -1 : 1); }
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); hhNav(e.key === 'ArrowUp' ? -1 : 1); }
 });
+// Mão anterior/próxima na ordem da lista (com o filtro atual).
+let hhListIds = [];
+function hhNav(d) {
+  const id = hhListIds[hhListIds.indexOf(hhSel) + d];
+  if (!id) return;
+  hhSel = id;
+  hhView();
+}
+// Resultados: bb acumulados mão a mão e o resultado por posição.
+let hhResOpen = false;
+function hhResultsBox() {
+  const hs = hhHands.filter(h => Number.isFinite(h.net));
+  if (hs.length < 2) return '';
+  let acc = 0;
+  const pts = hs.map(h => (acc += h.net)), lo = Math.min(0, ...pts), hi = Math.max(0, ...pts), y = (v) => (100 * (hi - v) / ((hi - lo) || 1)).toFixed(2);
+  const path = pts.map((v, i) => (i ? 'L' : 'M') + (1000 * i / (pts.length - 1)).toFixed(1) + ' ' + y(v)).join('');
+  const by = {};
+  for (const h of hs) { const b = (by[h.heroPos] ||= { n: 0, bb: 0 }); b.n++; b.bb += h.net; }
+  const order = [...SEATS, ...Object.keys(by).filter(k => !SEATS.includes(k))].filter(k => by[k]);
+  return '<details class="panel hh-leaks"' + (hhResOpen ? ' open' : '') + ' ontoggle="hhResOpen=this.open"><summary><b>Resultados</b><small>' + sign(acc) + ' bb em ' + hs.length + ' mãos · ' +
+    sign(100 * acc / hs.length) + ' bb/100</small></summary>' +
+    '<svg class="hh-chart" viewBox="0 0 1000 100" preserveAspectRatio="none"><line x1="0" x2="1000" y1="' + y(0) + '" y2="' + y(0) + '"/><path d="' + path + '" style="stroke:' + (acc >= 0 ? 'var(--good)' : 'var(--primary)') + '"/></svg>' +
+    '<p class="hint" style="margin-top:0">bb ganhos ou perdidos, somados mão a mão, da mais antiga para a mais recente. Torneio e cash juntos, em bb.</p>' +
+    '<table class="report"><tr><th>Posição</th><th>Mãos</th><th>bb</th><th>bb/100</th></tr>' + order.map(k => '<tr><td>' + k + '</td><td>' + by[k].n + '</td><td class="' + (by[k].bb >= 0 ? 'g-best' : 'g-blunder') + '">' + sign(by[k].bb) +
+    '</td><td>' + sign(100 * by[k].bb / by[k].n) + '</td></tr>').join('') + '</table></details>';
+}
 
 // ---------- importar histórico: push/fold pré-flop ----------
 // Torneio com stack efetivo até 20 bb: todos foldaram até você (shove ou fold) ou alguém deu all-in e os outros
@@ -4967,7 +5044,7 @@ const GRADE_COLOR = { best: 'var(--good)', correct: 'var(--good)', inacc: 'var(-
 function stepCard(d) {
   const head = '<div class="sum-step-head"><span class="street">' + d.street + '</span>' + (d.board?.length ? '<span class="cards mini">' + d.board.map(c => cardEl(c)).join('') + '</span>' : '') +
     (d.pot ? '<small>pote ' + num(d.pot) + ' bb</small>' : '') + (d.tag || '') + '</div>';
-  const open = '<div class="sum-step"' + (d.g ? ' style="--gc:' + GRADE_COLOR[d.g] + '"' : '') + (d.rep != null ? ' onclick="hhRepTo(' + d.rep + ', true)" title="Ver na mesa"' : '') + '>';
+  const open = '<div class="sum-step"' + (d.g ? ' style="--gc:' + GRADE_COLOR[d.g] + '"' : '') + (d.go ? ' onclick="' + d.go + '" title="Ver na mesa"' : '') + '>';
   const link = d.link ? '<small><a href="' + d.link + '" onclick="event.stopPropagation()">' + (d.linkText || 'Ver este ponto no Estudar') + '</a></small>' : '';
   if (!d.g) return open + head + '<div>Você: <b>' + d.label + '</b></div><small>' + (d.note || 'Sem nota neste ponto.') + '</small>' + link + '</div>';
   const colors = actionColors(d.actions), [, glabel, gcls] = gradeOf(d.g), good = d.g === 'best' || d.g === 'correct';
