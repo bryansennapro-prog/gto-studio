@@ -582,6 +582,7 @@
   .pot-bump { display: inline-block; animation: bump .4s ease-out .45s; }
   .bet-spot { position: absolute; z-index: 2; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; }
   @media (max-width: 640px) { .bet-spot.mine { margin-left: 52px; } }
+  .picker button.on { outline: 2px solid var(--primary); outline-offset: 1px; }
   .bet-spot small { font-size: 11px; font-weight: 700; color: var(--ink); background: color-mix(in srgb, var(--panel) 85%, transparent); padding: 0 6px; border-radius: 999px; white-space: nowrap; }
   .bet-spot.new { animation: to-spot .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--n) * 350ms); }
   @keyframes to-spot { from { left: var(--sx); top: var(--sy); opacity: 0; transform: translate(-50%, -50%) scale(.5); } 40% { opacity: 1; } }
@@ -762,7 +763,6 @@
   <a class="brand" href="#/"><i>♠</i><span>GTO Studio</span></a>
   <nav class="main-nav">
     <a href="#/estudar" data-route="estudar">Estudar</a>
-    <a href="#/preflop" data-route="preflop">Pré-flop</a>
     <a href="#/treinar" data-route="treinar">Treinar</a>
     <a href="#/analisar" data-route="analisar">Analisar</a>
   </nav>
@@ -775,7 +775,7 @@
 <nav class="side-rail" aria-label="Ferramentas">
   <a href="#/" data-route="" title="Início"><i>⌂</i><span>Início</span></a>
   <a href="#/estudar" data-route="estudar" title="Estudar"><i>▦</i><span>Estudar</span></a>
-  <a href="#/preflop" data-route="preflop" title="Pré-flop"><i>♣</i><span>Pré-flop</span></a>
+  <a href="#/estudar/pre" data-route="preflop" title="Pré-flop no Estudar"><i>♣</i><span>Pré-flop</span></a>
   <a href="#/biblioteca" data-route="biblioteca" title="Biblioteca"><i>❒</i><span>Biblioteca</span></a>
   <a href="#/resolver" data-route="resolver" title="Resolver"><i>⚙</i><span>Resolver</span></a>
   <a href="#/treinar" data-route="treinar" title="Treinar"><i>◎</i><span>Treinar</span></a>
@@ -929,7 +929,7 @@
   <a href="#/" data-route=""><i>⌂</i>Início</a>
   <a href="#/estudar" data-route="estudar"><i>▦</i>Estudar</a>
   <a href="#/treinar" data-route="treinar"><i>◎</i>Treinar</a>
-  <a href="#/preflop" data-route="preflop"><i>♣</i>Pré-flop</a>
+  <a href="#/analisar" data-route="analisar"><i>⌕</i>Analisar</a>
   <button id="moreTab" onclick="$('#more').showModal()"><i>☰</i>Mais</button>
 </nav>
 
@@ -939,7 +939,8 @@
   <a href="#/biblioteca"><i class="ico-box">❒</i><span><b>Biblioteca</b><small>Spots prontos e busca pelo flop</small></span></a>
   <a href="#/biblioteca/relatorios"><i class="ico-box">▤</i><span><b>Relatórios</b><small>Bet e check em cada flop</small></span></a>
   <a href="#/calculadoras"><i class="ico-box">∑</i><span><b>Calculadoras</b><small>Equity e ICM</small></span></a>
-  <a href="#/analisar"><i class="ico-box">⌕</i><span><b>Analisar mãos</b><small>Importe o histórico do GGPoker ou PokerStars</small></span></a>
+  <a href="#/estudar/pre"><i class="ico-box">♣</i><span><b>Pré-flop</b><small>Cash 6-max 100bb, no Estudar</small></span></a>
+  <a href="#/preflop/treinar"><i class="ico-box">◎</i><span><b>Treinar pré-flop</b><small>Abrir, 3-bet e 4-bet com nota</small></span></a>
   <a href="#/treinar/historico"><i class="ico-box">↺</i><span><b>Histórico</b><small>Mãos jogadas e resultados</small></span></a>
 </div><form method="dialog"><button class="btn-primary">Fechar</button></form></dialog>
 
@@ -1109,10 +1110,11 @@ function route() {
     if (!s.hidden) { void s.offsetWidth; s.classList.add('enter'); }
   });
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.route === page));
-  $('#moreTab').classList.toggle('on', ['resolver', 'pushfold', 'analisar', 'biblioteca', 'calculadoras'].includes(page));
+  $('#moreTab').classList.toggle('on', ['resolver', 'pushfold', 'preflop', 'biblioteca', 'calculadoras'].includes(page));
   if (page === 'estudar') {
-    history = hist ? hist.split('.').map(Number).filter(Number.isInteger) : [];
-    load();
+    studyPre = hist === 'pre';
+    if (studyPre) preflopView();
+    else { history = hist ? hist.split('.').map(Number).filter(Number.isInteger) : []; load(); }
   }
   if (page === '') homeView();
   if (page === 'treinar') {
@@ -1128,6 +1130,7 @@ function route() {
     $('#libTabs').innerHTML = subTabs('#/biblioteca', [['', 'Spots'], ['relatorios', 'Relatórios'], ['favoritos', 'Favoritos']]);
     if (sub === 'relatorios') reportsView(); else if (sub === 'favoritos') favsView(); else libraryView();
   }
+  if (page === 'preflop' && !sub) return location.replace('#/estudar/pre');   // o pré-flop se estuda no Estudar
   if (page === 'preflop') {
     $('#preTabs').innerHTML = subTabs('#/preflop', [['', 'Tabelas'], ['treinar', 'Treinar']]);
     preflopView();
@@ -1362,6 +1365,9 @@ function emptyState(el) {
 
 // Sem solução aberta na versão online: abre o primeiro spot da Biblioteca, como o Wizard abre uma solução pronta.
 async function openDefaultSpot() {
+  if (!openingDefault && !location.hash.includes('nopre')) {
+    try { await preLoad(); return location.replace('#/estudar/pre'); } catch {}
+  }
   openingDefault = true;
   $('#main').innerHTML = '<div class="empty"><p>Abrindo um spot de exemplo da Biblioteca…</p></div>';
   try {
@@ -2841,6 +2847,12 @@ document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || $('#keys').open || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   if (e.key === '?') return $('#keys').showModal();
   const d = /^[1-9]$/.test(e.key) ? Number(e.key) - 1 : null;
+  if (curPage === 'estudar' && studyPre && preSol && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const n = preNode(preHist), k = /^[1-9]$/.test(e.key) ? Number(e.key) - 1 : null;
+    if (n && k != null && k < n.actions.length) { e.preventDefault(); return preAct(k); }
+    if ((e.key === 'ArrowLeft' || e.key === 'Backspace') && preHist.length) { e.preventDefault(); return preBack(preHist.length - 1); }
+    return;
+  }
   if (curPage === 'estudar' && node) {
     if (d != null && node.type === 'action' && d < node.actions.length) return go(d);
     if ((e.key === 'Backspace' || e.key === 'ArrowLeft') && history.length) { e.preventDefault(); return jump(history.length - 1); }
@@ -3117,7 +3129,7 @@ async function pfTrainView() {
 // ends (o que acontece se a ação encerra o pré-flop) e prob (chance de a mão chegar ao nó).
 const PRE_COMBOS = PF_HANDS.map(h => h.length === 2 ? 6 : h[2] === 's' ? 4 : 12);
 const PRE_KINDS = { all: 'Todas', rfi: 'Abrir (RFI)', open: 'Contra open', '3bet': 'Contra 3-bet', '4bet': 'Contra 4-bet' };
-let preSol = null, preHist = [], preSel = null, preQuiz = null;
+let preSol = null, preHist = [], preSel = null, preQuiz = null, studyPre = false, preFlopSel = [];
 const prePrefs = store.get('gto-preflop', { seat: 'all', kind: 'all' });
 async function preLoad() {
   if (preSol) return;
@@ -3192,29 +3204,79 @@ function preGrid(n, mark, click = true) {
   }).join('') + '</div><div class="legend"><span>Cores: mix de ações da mão</span><span>Mais apagada: menos da mão no range</span><span>EV em bb</span></div>';
 }
 // Linha de ação com as 6 cadeiras; na vez de quem decide, as ações viram botões (só no estudo).
-function preLine(hist, n, { hero = null, click = true } = {}) {
+function preLine(hist, n, { hero = null, click = true, head = '' } = {}) {
   const st = preState(hist), cur = n ? SEATS.indexOf(n.player) : -1, sm = n && click ? preSummary(n) : null;
-  return '<div class="actionline">' + SEATS.map((s, p) => {
+  return '<div class="actionline">' + head + SEATS.map((s, p) => {
     const chips = st.acts[p].map(x => click ? '<button onclick="preBack(' + x.i + ')" title="Voltar para esta decisão">' + x.label + '</button>' : '<div>' + x.label + '</div>').join('');
     const now = p === cur ? (sm ? n.actions.map((a, i) => '<button onclick="preAct(' + i + ')"><b>' + preLabel(a, hist) + '</b> · ' + pct(sm.freqs[i]) + '</button>').join('') : '<div class="on">?</div>') : '';
     return '<div class="al-col ' + (p === cur ? 'now' : st.folded[p] ? 'out' : '') + '"><header>' + (s === hero ? 'Você · ' : '') + s + '<span>' + bbNum(preSol.stack - st.inv[p]) + '</span></header>' +
       (chips + now || '<div>&nbsp;</div>') + '</div>';
   }).join('') + '</div>';
 }
-function preAct(i) { const n = preNode(preHist); preHist = [...preHist, n.player + ':' + n.actions[i]]; preflopView(); }
-function preBack(i) { preHist = preHist.slice(0, i); preflopView(); }
+function preAct(i) { const n = preNode(preHist); preHist = [...preHist, n.player + ':' + n.actions[i]]; preFlopSel = []; preflopView(); }
+function preBack(i) { preHist = preHist.slice(0, i); preFlopSel = []; preflopView(); }
 function prePick(k) { preSel = preSel === k ? null : k; preflopView(); }
 // Spot pós-flop da Biblioteca com as mesmas cadeiras e o mesmo tipo de pote (cash 100bb).
-function preStudyLink(end, hist) {
+function prePresetFor(end, hist) {
   const raises = preRaises(hist).length;
-  const name = Object.keys(TABLES).find(p => TABLES[p].depth === 100 && TABLES[p].oopSeat === end.oop && TABLES[p].ipSeat === end.ip &&
+  return Object.keys(TABLES).find(p => TABLES[p].depth === 100 && TABLES[p].oopSeat === end.oop && TABLES[p].ipSeat === end.ip &&
     TABLES[p].pre.filter(x => x[1].startsWith('Raise')).length === raises);
+}
+function preStudyLink(end, hist) {
+  const name = prePresetFor(end, hist);
   return name ? ' <a href="javascript:libPreset=\'' + name + '\';location.hash=\'#/biblioteca\';void 0">Estudar o pós-flop: ' + name + ' →</a>' : '';
+}
+// Linha do pré-flop (hist da árvore) de um spot de cash 100bb da Biblioteca, pelas ações de TABLES.
+function preHistOf(presetName) {
+  const t = TABLES[presetName];
+  if (!t || t.depth !== 100 || !preSol) return null;
+  const code = ([seat, a]) => seat + ':' + (a === 'Call' ? 'C' : a === 'Fold' ? 'F' : /all-?in/i.test(a) ? 'A' : 'R' + Number(a.replace(/[^\d,]/g, '').replace(',', '.')));
+  const want = t.pre.map(code), last = want.at(-1);
+  const n = preSol.nodes.find(x => { const vol = x.hist.filter(h => !h.endsWith(':F')); return x.player === last.split(':')[0] && x.actions.includes(last.split(':')[1]) &&
+    vol.length === want.length - 1 && vol.every((h, i) => h === want[i]); });
+  return n ? [...n.hist, last] : null;
+}
+// Escolha do flop no fim do pré-flop: 3 cartas no seletor (ou aleatório); abre o flop igual da Biblioteca, ou o mais parecido.
+function preFlopToggle(c) {
+  preFlopSel = preFlopSel.includes(c) ? preFlopSel.filter(x => x !== c) : preFlopSel.length < 3 ? [...preFlopSel, c] : preFlopSel;
+  preflopView();
+}
+async function preOpenFlop(name, random) {
+  toast('Abrindo o flop…');
+  try {
+    await ensureLibrary();
+    const spots = libraryIndex.filter(x => x.preset === name);
+    if (!spots.length) throw new Error('Ainda não há flops na Biblioteca para ' + name + '.');
+    let pick = random ? weightedPick(spots, () => 1) : null, note = '';
+    if (!pick) {
+      const board = preFlopSel.join(''), key = flopKey(board);
+      pick = spots.find(x => flopKey(x.board) === key);
+      if (!pick) { pick = spots.map(x => ({ x, d: flopDistance(board, x.board) })).sort((a, b) => a.d - b.d)[0].x; note = 'Esse flop não está na Biblioteca: abri o mais parecido.'; }
+    }
+    await loadSpot(pick);
+    trainer = null;
+    location.hash = '#/estudar';
+    if (note) { toast(note); setTimeout(() => toast(null), 3500); }
+    else toast(null);
+  } catch (err) { toast(err.message); setTimeout(() => toast(null), 3500); }
+}
+function preFlopPicker(end, hist) {
+  const name = prePresetFor(end, hist);
+  if (!name) return '<p class="hint">Este pote ainda não tem flops calculados na Biblioteca.</p>';
+  const picked = preFlopSel.length ? '<span class="cards">' + preFlopSel.map(c => cardEl(c, true)).join('') + '</span>' : '<span class="hint" style="margin:0">nenhuma carta</span>';
+  return '<h4 style="margin:14px 0 8px">Escolha o flop</h4><div class="picker">' + ['s', 'h', 'd', 'c'].flatMap(su => 'AKQJT98765432'.split('').map(r =>
+      '<button class="s-' + su + (preFlopSel.includes(r + su) ? ' on' : '') + '" onclick="preFlopToggle(\'' + r + su + '\')">' + r + SUIT[su] + '</button>')).join('') + '</div>' +
+    '<div class="row-inline" style="margin-top:12px;align-items:center">' + picked +
+    '<button class="btn-primary" ' + (preFlopSel.length === 3 ? '' : 'disabled') + ' onclick="preOpenFlop(\'' + name.replace(/'/g, "\\'") + '\')">Ver o flop</button>' +
+    '<button onclick="preOpenFlop(\'' + name.replace(/'/g, "\\'") + '\', true)">Flop aleatório</button></div>' +
+    '<p class="hint">Situação na Biblioteca: ' + name + '. Flops com a mesma estratégia (só muda o naipe) abrem direto; sem um igual, abre o de textura mais parecida.</p>';
 }
 
 async function preflopView() {
-  if (sub === 'treinar') return preTrainView();
-  const el = $('#pre');
+  if (curPage !== 'estudar' && sub === 'treinar') return preTrainView();
+  const inStudy = curPage === 'estudar', el = inStudy ? $('#main') : $('#pre');
+  const head = inStudy ? '<div class="al-col al-spot"><b>Cash 6-max · 100bb · Pré-flop</b><div class="row-inline"><a class="mini-btn" href="#/biblioteca">Trocar spot</a>' +
+    (preHist.length ? '<button class="mini-btn" onclick="preBack(0)">Recomeçar</button>' : '') + '<a class="mini-btn" href="#/preflop/treinar">Treinar</a></div></div>' : '';
   if (!preSol) {
     el.innerHTML = '<div class="empty"><p>Carregando…</p></div>';
     try { await preLoad(); } catch { el.innerHTML = '<div class="empty"><p>A solução pré-flop ainda está sendo calculada na nuvem (leva algumas horas). Volte mais tarde.</p></div>'; return; }
@@ -3224,9 +3286,10 @@ async function preflopView() {
     const parent = preNode(preHist.slice(0, -1)), a = preHist.at(-1).split(':')[1], end = parent?.ends[parent.actions.indexOf(a)], st = preState(preHist);
     const msg = end?.win ? 'Todos desistiram: o <b>' + end.win + '</b> leva o pote de ' + bbNum(st.pot) + ' bb.'
       : end ? '<b>' + end.oop + '</b> (fora de posição) e <b>' + end.ip + '</b> (em posição) vão ao flop. Pote ' + bbNum(st.pot) + ' bb, ' +
-        (end.ctx === 'allin' ? 'all-in.' : 'stack ' + bbNum(preSol.stack - Math.max(...st.inv)) + ' bb.') + (end.ctx === 'allin' ? '' : preStudyLink(end, preHist))
+        (end.ctx === 'allin' ? 'all-in.' : 'stack ' + bbNum(preSol.stack - Math.max(...st.inv)) + ' bb.') + (end.ctx === 'allin' || inStudy ? '' : preStudyLink(end, preHist))
       : 'Linha rara: aparece em menos de 0,05% das mãos e não foi guardada.';
-    el.innerHTML = preLine(preHist, null) + '<div class="panel"><p>' + msg + '</p><div class="row-inline"><button class="btn-primary" onclick="preBack(' + (preHist.length - 1) + ')">Voltar uma ação</button><button onclick="preBack(0)">Recomeçar</button></div></div>';
+    el.innerHTML = preLine(preHist, null, { head }) + '<div class="panel"><p>' + msg + '</p><div class="row-inline"><button onclick="preBack(' + (preHist.length - 1) + ')">Voltar uma ação</button><button onclick="preBack(0)">Recomeçar</button></div>' +
+      (inStudy && end && !end.win && end.ctx !== 'allin' ? preFlopPicker(end, preHist) : '') + '</div>';
     return;
   }
   const colors = preColors(n.actions), sm = preSummary(n), st = preState(preHist);
@@ -3241,7 +3304,7 @@ async function preflopView() {
     '<div class="act-cards">' + n.actions.map((a, i) => '<button class="act-card" style="--c:' + colors[i] + '" onclick="preAct(' + i + ')">' + (i < 9 ? '<kbd>' + (i + 1) + '</kbd>' : '') +
       '<b>' + names[i] + '</b><strong data-count="' + sm.freqs[i] + '" data-fmt="pct">' + pct(sm.freqs[i]) + '</strong><small>' + pct(sm.range * sm.freqs[i]) + ' das mãos<br>EV ' + num(sm.evs[i]) + '</small></button>').join('') + '</div>' +
     '<div class="summary">' + mixBar(sm.freqs, colors) + '</div><div class="detail">' + detail + '</div>';
-  el.innerHTML = preLine(preHist, n) + '<div class="study-body"><div><div class="range-head"><b>' + preDesc(n) + '</b>' +
+  el.innerHTML = preLine(preHist, n, { head }) + '<div class="study-body"><div><div class="range-head"><b>' + preDesc(n) + '</b>' +
     (preHist.length ? '<button class="mini-btn" onclick="preBack(0)">Recomeçar</button>' : '') + '</div>' + preGrid(n, sel) + '</div><div class="study-right">' + right + '</div></div>' +
     '<p class="hint">Cash 6-max, 100bb, sem rake. Clique numa ação (no topo ou nos cartões) para seguir a linha e numa ação já feita para voltar. ' +
     preAbout() + '</p>';
@@ -3719,9 +3782,12 @@ function actionLine(n, { tools = '', nav = false } = {}) {
   if (t) {
     const acts = Object.fromEntries(SEATS.map(s => [s, []]));
     t.pre.forEach(([s, a]) => acts[s].push(a));
+    const ph = nav && t.depth === 100 ? preHistOf(spot.preset) : null;
+    if (nav && t.depth === 100 && !preSol) preLoad().then(() => curPage === 'estudar' && !studyPre && node && render()).catch(() => {});
     html += SEATS.map(s => {
-      const live = s === t.oopSeat || s === t.ipSeat;
-      return col(live ? '' : 'out', s + '<span>' + (live ? num(spot.stack, 1) : t.depth) + '</span>', (live ? acts[s] : ['Fold']).map(a => '<div class="on">' + a + '</div>').join(''));
+      const live = s === t.oopSeat || s === t.ipSeat, at = ph ? ph.findIndex(x => x.startsWith(s + ':')) : -1;
+      return col((live ? '' : 'out') + (at >= 0 ? ' past' : ''), s + '<span>' + (live ? num(spot.stack, 1) : t.depth) + '</span>', (live ? acts[s] : ['Fold']).map(a => '<div class="on">' + a + '</div>').join(''),
+        at >= 0 ? 'preGoto(' + at + ')' : '');
     }).join('');
   }
   const dealt = n.path.filter(s => s.card).map(s => s.card);
@@ -3743,6 +3809,14 @@ function actionLine(n, { tools = '', nav = false } = {}) {
     html += '<div class="al-col now"><header>Fim</header><div>fold ou showdown</div></div>';
   }
   return '<div class="actionline">' + html + '</div>';
+}
+
+// Do pós-flop para o pré-flop: a linha do spot até a ação daquela cadeira.
+function preGoto(i) {
+  const ph = spot && preHistOf(spot.preset);
+  if (!ph) return;
+  preHist = ph.slice(0, i); preSel = null; preFlopSel = [];
+  location.hash = '#/estudar/pre';
 }
 
 const crumb = (title) => '<div class="crumb"><a href="#/treinar">Treinar</a> › <b>' + title + '</b></div>';
