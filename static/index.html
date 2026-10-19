@@ -176,6 +176,26 @@
     .hh-drawer { padding: 12px 12px 90px; }
     .end-box { gap: 10px; padding: 10px; } .end-ringw { width: 62px; height: 62px; } .end-score b { font-size: 15px; }
   }
+  .bd-table td { vertical-align: middle; } .bd-table tbody tr { cursor: pointer; } .bd-table tr.on { background: var(--primary-soft); }
+  .bd-group td { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding-top: 12px; cursor: default; }
+  .bd-strat { min-width: 180px; } .bd-strat .summary { margin: 0 0 3px; height: 10px; } .bd-strat small { color: var(--muted); font-size: 11px; }
+  .eq-big svg text { font-size: 12px; fill: var(--muted); }
+  .hh-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 10px 12px; margin-bottom: 12px; }
+  .hh-f { display: grid; gap: 2px; font-size: 12px; } .hh-f small { color: var(--muted); font-size: 11px; }
+  .hh-f select, .hh-f input { width: auto; padding: 5px 8px; font-size: 13px; }
+  .env-bar { height: 8px; margin: 0 0 2px; min-width: 120px; }
+  .arows { display: grid; gap: 5px; }
+  .arow { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(60px, 1fr) 54px 64px; gap: 8px; align-items: center; font-size: 12px; padding: 3px 6px; border-radius: 6px; }
+  .arow.you { background: color-mix(in srgb, var(--gc) 16%, transparent); box-shadow: inset 0 0 0 1px var(--gc); }
+  .arow em { font-style: normal; font-size: 10px; font-weight: 700; color: var(--gc); text-transform: uppercase; }
+  .arow .abar { height: 8px; border-radius: 4px; background: var(--empty); overflow: hidden; } .arow .abar i { display: block; height: 100%; }
+  .arow b { text-align: right; } .arow small { text-align: right; color: var(--muted); }
+  .top-upload { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; cursor: pointer; color: var(--ink); white-space: nowrap; }
+  .top-upload:hover { border-color: var(--primary); color: var(--primary); }
+  @media (max-width: 640px) { .top-upload span { display: none; } }
+  .evo-wrap.one { grid-template-columns: minmax(0, 1fr); }
+  .cell.skip { position: relative; }
+  .cell.skip::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(45deg, transparent 0 4px, rgba(0, 0, 0, .35) 4px 7px); }
   .hh-chart { width: 100%; height: 170px; display: block; margin: 12px 0 6px; }
   .hh-chart path { fill: none; stroke: var(--good); stroke-width: 2; vector-effect: non-scaling-stroke; }
   .hh-chart line { stroke: var(--line); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
@@ -465,11 +485,12 @@
   .ptable { position: relative; aspect-ratio: 2 / 1.1; max-width: 660px; margin: 14px auto 22px; }
   .ptable .felt { position: absolute; inset: 11% 9%; border-radius: 999px; border: 2px solid var(--line); background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
   .ptable .felt .cards { margin: 0; }
-  .pseat { position: absolute; transform: translate(-50%, -50%); min-width: 78px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); font-size: 12px; text-align: center; line-height: 1.25; }
-  .pseat b { display: block; white-space: nowrap; }
+  .pseat { position: absolute; transform: translate(-50%, -50%); width: 82px; height: 82px; padding: 6px; border-radius: 50%; border: 2px solid var(--line); background: var(--panel); font-size: 12px; text-align: center; line-height: 1.2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+  .pseat b { display: block; font-size: 11px; }
+  .pseat > span.cards { position: absolute; top: 50%; left: 100%; transform: translate(6px, -50%); margin: 0 !important; }
   .pseat span { display: block; color: var(--muted); font-size: 11px; }
   .pseat span.cards { display: flex; gap: 2px; }
-  .pseat .act { color: var(--ink); font-weight: 600; }
+  .pseat .act { color: var(--ink); font-weight: 600; font-size: 10px; max-width: 72px; }
   .pseat.out { opacity: .4; }
   .pseat.hero { border-color: var(--primary); }
   .pseat.hero b { color: var(--primary); }
@@ -510,7 +531,9 @@
     body { padding-bottom: 72px; }
     .toast { bottom: 84px; }
     .shortcuts, .hub { grid-template-columns: 1fr; }
-    .pseat { min-width: 56px; padding: 3px 6px; font-size: 11px; }
+    .pseat { width: 60px; height: 60px; padding: 3px; font-size: 10px; }
+    .pseat b { font-size: 9px; } .pseat .act { font-size: 9px; max-width: 54px; }
+    .pseat > span.cards { left: 50%; top: 100%; transform: translate(-50%, 3px); }
     .pseat span { font-size: 10px; }
     .ptable { aspect-ratio: 1 / 0.85; }
     .ptable .felt { inset: 13% 7%; }
@@ -766,6 +789,8 @@
     <a href="#/treinar" data-route="treinar">Treinar</a>
     <a href="#/analisar" data-route="analisar">Analisar</a>
   </nav>
+  <label class="top-upload" for="hhFileTop" title="Importar histórico de mãos (GGPoker ou PokerStars, .txt ou .zip)">⇪ <span>Carregar</span></label>
+  <input type="file" id="hhFileTop" accept=".txt,.zip" multiple hidden onchange="hhUploadTop(this)">
   <a class="status" id="statusPill" href="#/resolver">Solver livre</a>
   <button class="keys-btn" onclick="$('#keys').showModal()" title="Atalhos de teclado">?</button>
   <button class="theme-btn" id="themeBtn" onclick="cycleTheme()" title="Tema" aria-label="Tema">◐</button>
@@ -1430,9 +1455,9 @@ function render() {
   } else {
     const tabBtn = (k, l) => '<button class="' + (tab === k ? 'on' : '') + '" onclick="setTab(\'' + k + '\')">' + l + '</button>';
     const modeBtn = (k, l, t) => '<button class="' + (gridMode === k ? 'on' : '') + '" onclick="setGridMode(\'' + k + '\')" title="' + t + '">' + l + '</button>';
-    const tabs = '<div class="study-tabs"><div class="tabs">' + tabBtn('strategy', 'Estratégia') + tabBtn('table', 'Tabela') + tabBtn('ranges', 'Ranges e equity') + tabBtn('report', 'Relatório') + '</div>' +
+    const tabs = '<div class="study-tabs"><div class="tabs">' + tabBtn('strategy', 'Estratégia') + tabBtn('table', 'Tabela') + tabBtn('breakdown', 'Detalhamento') + tabBtn('equity', 'Equity chart') + tabBtn('ranges', 'Ranges') + tabBtn('report', 'Relatório') + '</div>' +
       (tab === 'strategy' ? '<div class="seg grid-mode">' + modeBtn('strategy', 'Mix', 'Cor pelo mix de ações') + modeBtn('ev', 'EV', 'Cor e número pelo EV da mão') + modeBtn('equity', 'Equity', 'Cor e número pela equity da mão') + '</div>' : '') + '</div>';
-    [left, right] = tab === 'ranges' ? rangesParts() : tab === 'table' ? tableParts() : tab === 'report' ? [reportParts(), ''] : strategyParts();
+    [left, right] = tab === 'breakdown' ? breakdownParts() : tab === 'equity' ? equityParts() : tab === 'ranges' ? rangesParts() : tab === 'table' ? tableParts() : tab === 'report' ? [reportParts(), ''] : strategyParts();
     left = tabs + left;
     if (compare?.base === node) [left, right] = [compareHtml(), ''];
     const note = isFav && favs().find(f => f.key === favKey())?.note;
@@ -1585,6 +1610,64 @@ function rangesParts() {
     '<div class="keys">' + node.ranges.map((r, i) => '<span><i style="background:' + (i ? 'var(--primary)' : 'var(--fold)') + '"></i>' + r.player + ' · ' + pct(r.equity) + '</span>').join('') + '</div>' +
     '<p class="hint">Eixo X: percentil do range (mãos ordenadas da mais forte para a mais fraca). Eixo Y: equity contra o range do oponente.</p></div>';
   return [left, right];
+}
+
+// Aba Detalhamento: o range de quem decide por tipo de mão, com a estratégia de cada grupo; clicar filtra a grade.
+function breakdownParts() {
+  const colors = actionColors(node.actions), names = node.actions.map(actionLabel), total = node.total_combos || 1, cats = node.categories || [];
+  const rows = [['made', 'Made hands'], ['draw', 'Draws'], ['eq', 'Equity'], ['eq_advanced', 'Equity avançado']].map(([kind, label]) => {
+    const cs = cats.map((c, i) => ({ c, i })).filter(({ c }) => c.kind === kind && c.weight > 0);
+    return cs.length ? '<tr class="bd-group"><td colspan="5">' + label + '</td></tr>' + cs.map(({ c, i }) =>
+      '<tr class="' + (filters[c.name] === 'in' ? 'on' : '') + '" onclick="bdPick(' + i + ')" title="Ver esse grupo na grade">' +
+      '<td><b>' + c.name + '</b></td><td class="bd-strat"><div class="summary">' + mixBar(c.freqs, colors) + '</div><small>' +
+      names.map((n, a) => c.freqs[a] >= 0.005 ? n + ' ' + pct(c.freqs[a]) : '').filter(Boolean).join(' · ') + '</small></td>' +
+      '<td>' + pct(c.weight / total) + '</td><td>' + num(c.weight, 1) + '</td><td>' + num(c.ev) + '</td></tr>').join('') : '';
+  }).join('');
+  const left = rows ? '<div class="htable-wrap"><table class="htable bd-table"><thead><tr><th>Categoria</th><th>Estratégia</th><th>Range</th><th>Combos</th><th>EV</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<div class="legend"><span>Range: quanto do range de quem decide está no grupo (um combo pode estar em mais de um grupo)</span><span>Clique numa linha para ver o grupo na grade</span></div>'
+    : '<div class="empty"><p>Sem categorias neste ponto da mão.</p></div>';
+  return [left, strategyParts()[1]];
+}
+function bdPick(i) {
+  const c = node.categories[i];
+  filters = { [c.name]: 'in' }; tab = 'strategy'; sideTab = 'filters';
+  render();
+}
+// Aba Equity chart: o range de quem decide da mão mais forte para a mais fraca; cada fatia tem a altura da equity do combo,
+// pintada com o mix de ações. A linha é o range do oponente na mesma escala.
+function equityParts() {
+  const W = 800, H = 320, P = 36, colors = actionColors(node.actions);
+  const X = (f) => P + (W - P - 8) * f, Y = (e) => H - P - (H - P - 8) * e;
+  const combos = node.grid.flatMap(c => c.combos).filter(k => k.weight > 0).sort((a, b) => b.equity - a.equity);
+  const total = combos.reduce((t, k) => t + k.weight, 0) || 1;
+  let acc = 0, bars = '';
+  for (const k of combos) {
+    const x0 = X(acc / total);
+    acc += k.weight;
+    const w = Math.max(0.35, X(acc / total) - x0);
+    let y = Y(0);
+    k.freqs.forEach((f, a) => {
+      if (f < 0.002) return;
+      const h = (Y(0) - Y(k.equity)) * f;
+      y -= h;
+      bars += '<rect x="' + x0.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + w.toFixed(2) + '" height="' + h.toFixed(2) + '" fill="' + colors[a] + '"/>';
+    });
+  }
+  const opp = node.ranges.find(r => r.player !== node.player), me = node.ranges.find(r => r.player === node.player);
+  let oppLine = '';
+  if (opp) {
+    const ks = [...opp.combos].filter(k => k.weight > 0).sort((a, b) => b.equity - a.equity), t = ks.reduce((x, k) => x + k.weight, 0) || 1;
+    let a2 = 0;
+    oppLine = '<polyline fill="none" stroke-width="2.5" stroke="var(--ink)" stroke-dasharray="6 4" points="' + ks.map(k => (a2 += k.weight, X(a2 / t).toFixed(1) + ',' + Y(k.equity).toFixed(1))).join(' ') + '"/>';
+  }
+  const grid = [0, .25, .5, .75, 1].map(v => '<line class="axis" x1="' + P + '" x2="' + (W - 8) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/><text x="' + (P - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + v * 100 + '%</text>').join('') +
+    [[0, 'start'], [50, 'middle'], [100, 'end']].map(([x, an]) => '<text x="' + X(x / 100) + '" y="' + (H - P + 16) + '" text-anchor="' + an + '">' + x + '%</text>').join('');
+  const left = '<div class="chart eq-big"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Equity do range com a estratégia">' + bars + grid + oppLine + '</svg></div>' +
+    '<div class="keys">' + node.actions.map((a, i) => '<span><i style="background:' + colors[i] + '"></i>' + actionLabel(a) + '</span>').join('') +
+    (opp ? '<span><i style="background:var(--ink)"></i>' + opp.player + ' (linha)</span>' : '') + '</div>' +
+    '<p class="hint">Eixo X: o range do ' + node.player + ' (' + (me ? pct(me.equity) : '') + ' de equity média), da mão mais forte para a mais fraca. Eixo Y: equity contra o range do oponente. ' +
+    'As cores mostram o que o GTO faz em cada parte do range' + (opp ? '; a linha tracejada é o range do ' + opp.player + ' (' + pct(opp.equity) + ')' : '') + '.</p>';
+  return [left, strategyParts()[1]];
 }
 
 // Aba Tabela: uma linha por mão do range (com filtros, só os combos que passam), ordenável pelo cabeçalho.
@@ -2210,7 +2293,7 @@ const store = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
   set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} onStoreSet(key); },
 };
-const DEFAULT_PREFS = { feedback: 'end', hero: 'random', source: 'library', format: 'all', preset: 'all', start: 'flop', depth: 'full', mode: 'normal', pot: 'all' };
+const DEFAULT_PREFS = { feedback: 'end', hero: 'random', source: 'library', format: 'all', preset: 'all', start: 'flop', depth: 'full', mode: 'normal', pot: 'all', bstreet: 'post', blevel: 'hard' };
 const prefs = { ...DEFAULT_PREFS, ...store.get('gto-treino-prefs', {}) };
 if (prefs.depth === 'flop') prefs.depth = 'street';
 if (BACKEND !== 'wasm') prefs.source = 'open';
@@ -2248,9 +2331,10 @@ function gradeMix(k, mix, pot) {
   return { g, loss: Math.max(0, loss), dist };
 }
 
+const potOf = (name) => /4-bet/.test(name) ? '4bet' : /3-bet/.test(name) ? '3bet' : 'srp';
 const libraryPool = () => {
   const group = { mtt: MTT, cash: CASH }[prefs.format];
-  const potOk = (s) => prefs.preset !== 'all' || prefs.pot === 'all' || /[34]-bet/.test(s.preset) === (prefs.pot === '3bet');
+  const potOk = (s) => prefs.preset !== 'all' || prefs.pot === 'all' || potOf(s.preset) === prefs.pot;
   const pool = libraryIndex.filter(s => (prefs.preset !== 'all' ? s.preset === prefs.preset
     : !group || PRESETS.find(p => p.name === s.preset)?.group === group) && potOk(s));
   return pool.length ? pool : libraryIndex;
@@ -2421,7 +2505,11 @@ function trainerSetup() {
   return '<div class="setup-compact">' +
     (BACKEND === 'wasm' ? row('Spots', seg('source', [['library', 'Aleatórios da Biblioteca'], ['open', 'Solução aberta']])) : '') +
     (prefs.source === 'library' ? row('Formato', seg('format', [['all', 'Todos'], ['mtt', 'Torneio'], ['cash', 'Cash']]) + presetSelect) : '') +
-    (prefs.source === 'library' && prefs.preset === 'all' ? row('Pote', seg('pot', [['all', 'Qualquer'], ['srp', 'Pote simples'], ['3bet', '3-bet e 4-bet']])) : '') +
+    (prefs.source === 'library' && prefs.preset === 'all' ? row('Pré-flop', (() => {
+      const have = new Set((libraryIndex || []).map(x => potOf(x.preset)));
+      return '<div class="seg">' + [['all', 'Qualquer'], ['srp', 'SRP'], ['3bet', '3-bet'], ['4bet', '4-bet']].map(([v, l]) => '<button class="' + (prefs.pot === v ? 'on' : '') + '"' +
+        (v === 'all' || have.has(v) ? ' onclick="setPref(\'pot\',\'' + v + '\')"' : ' disabled title="Ainda não há spots desse tipo na Biblioteca"') + '>' + l + '</button>').join('') + '</div>';
+    })()) : '') +
     row('Ponto de partida', seg('start', [['flop', 'Flop'], ['turn', 'Turn'], ['river', 'River']]).replace('<div class="seg">',
       '<div class="seg"><button onclick="location.hash=\'#/preflop/treinar\'" title="Treino do pré-flop: cash 6-max 100bb, pela solução da aba Pré-flop">Pré-flop</button>')) +
     '<details class="all-settings"' + (setupOpen ? ' open' : '') + ' ontoggle="setupOpen=this.open"><summary>⚙ Todas as configurações</summary><div class="setup-compact" style="margin-top:10px">' +
@@ -2667,9 +2755,21 @@ let builder = null;
 let painting = false;
 window.addEventListener('pointerup', () => painting = false);
 
+// Dificuldade: só contam as mãos em que o GTO usa a ação principal pelo menos tanto assim (as outras ficam listradas).
+const BLEVEL = { easy: 0.9, medium: 0.7, hard: 0 };
+const BLEVEL_TXT = { easy: 'Fácil: só contam as mãos que o GTO joga de um jeito só (90% ou mais numa ação).', medium: 'Médio: contam as mãos com uma ação principal (70% ou mais).', hard: 'Difícil: todas as mãos do range contam, inclusive as de mix.' };
+const bCounts = (c) => c.weight > 0 && Math.max(...c.freqs) >= BLEVEL[builder?.level || 'hard'];
 async function newBuilder() {
   $('#trainer').innerHTML = crumb('Construtor de ranges') + '<div class="empty"><p>Preparando o spot…</p></div>';
   try {
+    if (prefs.bstreet === 'pre') {
+      await preLoad();
+      const pn = weightedPick(preSol.nodes.filter(x => x.actions.length > 1), x => x.prob);
+      const n = { pre: pn, player: pn.player, pot: preState(pn.hist).pot, actions: pn.actions.map(preAct2),
+        grid: PF_HANDS.map((hand, k) => ({ hand, weight: pn.reach[k] > 2 ? PRE_COMBOS[k] * pn.reach[k] / 1000 : 0, freqs: pn.strat[k].map(x => x / 1000) })) };
+      builder = { node: n, history: [], spot: 'Pré-flop 100bb · ' + preDesc(pn), brush: Math.min(1, n.actions.length - 1), paint: n.grid.map(() => 0), checked: false, level: prefs.blevel };
+      return builderView();
+    }
     if (prefs.source === 'library') await randomSpot();
     else if (status?.state !== 'done') { $('#trainer').innerHTML = crumb('Construtor de ranges') + '<div class="empty"><p>Abra uma solução ou escolha spots da Biblioteca.</p></div>'; return; }
     const root = await api('/api/node', { history: [] });
@@ -2677,14 +2777,14 @@ async function newBuilder() {
     const history = check >= 0 && Math.random() < .5 ? [check] : [];
     const n = history.length ? await api('/api/node', { history }) : root;
     if (n.type !== 'action') throw new Error('Este spot não tem decisão para montar.');
-    builder = { node: n, history, spot: spot?.label || 'Solução aberta', brush: Math.min(1, n.actions.length - 1), paint: n.grid.map(() => 0), checked: false };
+    builder = { node: n, history, spot: spot?.label || 'Solução aberta', brush: Math.min(1, n.actions.length - 1), paint: n.grid.map(() => 0), checked: false, level: prefs.blevel };
     builderView();
   } catch (err) { $('#trainer').innerHTML = crumb('Construtor de ranges') + '<div class="error">' + err.message + '</div>'; }
 }
 
 function builderScore() {
   let hit = 0, total = 0;
-  builder.node.grid.forEach((c, i) => { hit += c.weight * c.freqs[builder.paint[i]]; total += c.weight; });
+  builder.node.grid.forEach((c, i) => { if (bCounts(c)) { hit += c.weight * c.freqs[builder.paint[i]]; total += c.weight; } });
   return total ? hit / total : 0;
 }
 
@@ -2707,34 +2807,39 @@ function builderView() {
     $('#trainer').innerHTML = crumb('Construtor de ranges') + '<div class="panel start-card"><div class="mini-grid">' + Array.from({ length: 169 }, (_, i) =>
       '<i style="background:' + ['var(--check)', 'var(--bet1)', 'var(--bet2)', 'var(--empty)'][(i * 7 + (i >> 3)) % 4] + '"></i>').join('') + '</div>' +
       '<p>Um spot é sorteado e você pinta cada mão do range com a ação que faria. Depois compara com o GTO.</p><div class="setup">' +
-      (BACKEND === 'wasm' ? seg('Spots', 'source', [['library', 'Aleatórios da Biblioteca'], ['open', 'Solução aberta']]) : '') +
-      (prefs.source === 'library' ? seg('Formato', 'format', [['all', 'Todos'], ['mtt', 'Torneio'], ['cash', 'Cash']]) : '') + '</div>' +
+      seg('Street', 'bstreet', [['post', 'Pós-flop'], ['pre', 'Pré-flop (cash 100bb)']]) +
+      seg('Dificuldade', 'blevel', [['easy', 'Fácil'], ['medium', 'Médio'], ['hard', 'Difícil']]) +
+      (prefs.bstreet !== 'pre' && BACKEND === 'wasm' ? seg('Spots', 'source', [['library', 'Aleatórios da Biblioteca'], ['open', 'Solução aberta']]) : '') +
+      (prefs.bstreet !== 'pre' && prefs.source === 'library' ? seg('Formato', 'format', [['all', 'Todos'], ['mtt', 'Torneio'], ['cash', 'Cash']]) : '') + '</div>' +
+      '<p class="hint">' + BLEVEL_TXT[prefs.blevel] + '</p>' +
       '<div class="start"><button class="btn-primary" onclick="newBuilder()">Começar a construir</button></div></div>';
     return;
   }
-  const n = builder.node, colors = actionColors(n.actions);
+  const n = builder.node, colors = actionColors(n.actions), lab = (a, k) => n.pre ? preLabel(n.pre.actions[k], n.pre.hist) : actionLabel(a);
   const share = (freqOf) => {
     const t = n.grid.reduce((s, c) => s + c.weight, 0) || 1;
     return n.actions.map((_, a) => n.grid.reduce((s, c, i) => s + c.weight * freqOf(c, i, a), 0) / t);
   };
   const mineShare = share((c, i, a) => builder.paint[i] === a ? 1 : 0), gtoShare = share((c, i, a) => c.freqs[a]);
   const myGrid = '<div class="grid builder" id="bgrid" onpointerdown="painting=true;paintAt(event)" onpointermove="if(painting)paintAt(event)">' + n.grid.map((c, i) =>
-    '<div class="cell ' + (c.weight > 0 ? '' : 'dead') + '" data-i="' + i + '" style="' + (c.weight > 0 ? 'background:' + colors[builder.paint[i]] : '') + '" title="' + c.hand + '"><span class="lbl">' + c.hand + '</span></div>').join('') + '</div>';
+    '<div class="cell ' + (c.weight > 0 ? '' : 'dead') + (c.weight > 0 && !bCounts(c) ? ' skip' : '') + '" data-i="' + i + '" style="' + (c.weight > 0 ? 'background:' + colors[builder.paint[i]] : '') + '" title="' + c.hand + '"><span class="lbl">' + c.hand + '</span></div>').join('') + '</div>';
   const gtoGrid = '<div class="grid reveal">' + n.grid.map((c, i) => {
-    const miss = c.weight > 0 && c.freqs[builder.paint[i]] < 0.5;
-    return '<div class="cell ' + (c.weight > 0 ? '' : 'dead') + ' ' + (miss ? 'miss' : '') + '" style="--d:' + ((i / 13 | 0) + i % 13) + '" title="' + c.hand + ': ' + n.actions.map((a, k) => actionLabel(a) + ' ' + pct(c.freqs[k])).join(' · ') + '">' +
+    const miss = bCounts(c) && c.freqs[builder.paint[i]] < 0.5;
+    return '<div class="cell ' + (c.weight > 0 ? '' : 'dead') + ' ' + (miss ? 'miss' : '') + '" style="--d:' + ((i / 13 | 0) + i % 13) + '" title="' + c.hand + ': ' + n.actions.map((a, k) => lab(a, k) + ' ' + pct(c.freqs[k])).join(' · ') + '">' +
       '<div class="fill" style="height:100%">' + (c.weight > 0 ? mixBar(c.freqs, colors) : '') + '</div><span class="lbl">' + c.hand + '</span></div>';
   }).join('') + '</div>';
   const score = builderScore();
-  const right = '<div class="overview"><span class="pill">Vez do <b>' + n.player + '</b> (' + PLAYER_DESC[n.player] + ')' + (builder.history.length ? ' depois do check do OOP' : '') + '</span><span class="pill">Pote <b>' + num(n.pot) + ' bb</b></span></div>' +
+  const right = '<div class="overview"><span class="pill">' + (n.pre ? '<b>' + preDesc(n.pre) + '</b>' : 'Vez do <b>' + n.player + '</b> (' + PLAYER_DESC[n.player] + ')' + (builder.history.length ? ' depois do check do OOP' : '')) +
+    '</span><span class="pill">Pote <b>' + num(n.pot) + ' bb</b></span><span class="pill">' + { easy: 'Fácil', medium: 'Médio', hard: 'Difícil' }[builder.level || 'hard'] + '</span></div>' +
     '<h4>Pincel</h4><div class="act-cards">' + n.actions.map((a, k) => '<button class="act-card ' + (builder.brush === k ? 'on' : '') + '" style="--c:' + colors[k] + '" ' + (builder.checked ? 'disabled' : '') +
-      ' onclick="builder.brush=' + k + ';builderView()"><b>' + actionLabel(a) + '</b><strong>' + pct(mineShare[k]) + '</strong><small>' + (builder.checked ? 'GTO ' + pct(gtoShare[k]) : 'do seu range') + '</small></button>').join('') + '</div>' +
+      ' onclick="builder.brush=' + k + ';builderView()"><b>' + lab(a, k) + '</b><strong>' + pct(mineShare[k]) + '</strong><small>' + (builder.checked ? 'GTO ' + pct(gtoShare[k]) : 'do seu range') + '</small></button>').join('') + '</div>' +
     (builder.checked
       ? '<div class="grade ' + (score >= .8 ? 'g-best' : score >= .6 ? 'g-inacc' : 'g-blunder') + '" style="margin:10px 0">Acerto <span data-count="' + score + '" data-fmt="pct">' + pct(score) + '</span></div><h4>GTO</h4>' + gtoGrid +
         '<p class="hint">Contorno vermelho: mãos em que o GTO usa a sua ação menos de 50% das vezes.</p><div class="start"><button class="btn-primary" onclick="newBuilder()">Próximo spot</button> <button onclick="builder=null;builderView()">Trocar spots</button></div>'
       : '<p class="hint">Escolha o pincel e clique ou arraste sobre a grade.</p><div class="start"><button class="btn-primary" onclick="builder.checked=true;builderView()">Conferir com o GTO</button></div>') +
     '<p class="hint">Acerto: em média, com que frequência o GTO faz a ação que você pintou, pesando cada mão pelos combos no range.</p>';
-  $('#trainer').innerHTML = crumb('Construtor de ranges') + actionLine(n, { nav: false }) + '<div class="study-body"><div><h4>Seu range</h4>' + myGrid + '</div><div class="study-right">' + right + '</div></div>';
+  $('#trainer').innerHTML = crumb('Construtor de ranges') + (n.pre ? preLine(n.pre.hist, n.pre, { click: false }) : actionLine(n, { nav: false })) +
+    '<div class="study-body"><div><h4>Seu range</h4>' + myGrid + (builder.level !== 'hard' ? '<p class="hint">' + BLEVEL_TXT[builder.level] + ' As listradas não contam.</p>' : '') + '</div><div class="study-right">' + right + '</div></div>';
 }
 
 // ---------- calculadoras ----------
@@ -3843,13 +3948,16 @@ const ICON_LINKS = {
   preflop: ['#/preflop/treinar', '♣', 'Pré-flop', 'Abrir, 3-bet e 4-bet em cash 100bb'],
   pushfold: ['#/pushfold/treinar', '⇪', 'Push/fold', 'Shove ou fold com stack curto'],
   historico: ['#/treinar/historico', '↺', 'Histórico', 'Mãos jogadas e resultados'],
+  maos: ['#/treinar/historico/maos', '▭', 'Mãos', 'Reveja as mãos treinadas'],
+  sessoes: ['#/treinar/historico/sessoes', '◷', 'Sessões', 'Resultado de cada sessão'],
+  stats: ['#/treinar/historico/stats', '▤', 'Estatísticas', 'Acerto, EV e evolução'],
   calculadoras: ['#/calculadoras', '∑', 'Calculadoras', 'Equity e ICM'],
 };
 const iconLink = ([href, ico, title, desc]) => '<a href="' + href + '"><i class="ico-box">' + ico + '</i><span><b>' + title + '</b><small>' + desc + '</small></span></a>';
 
 function trainHub() {
   $('#trainer').innerHTML = '<h2>Treinar</h2><p class="sub">Jogue contra a estratégia GTO, monte ranges e acompanhe a sua evolução.</p>' +
-    '<div class="hub">' + ['jogar', 'montar', 'preflop', 'construtor', 'drills', 'pushfold', 'historico', 'calculadoras'].map(k => iconLink(ICON_LINKS[k])).join('') + '</div>' +
+    '<div class="hub">' + ['jogar', 'montar', 'preflop', 'construtor', 'drills', 'pushfold', 'maos', 'sessoes', 'stats'].map(k => iconLink(ICON_LINKS[k])).join('') + '</div>' +
     '<div class="panel"><div class="card-head"><h3>Estatísticas dos treinos</h3><a href="#/treinar/historico" title="Ver histórico">›</a></div>' + statsBlock(summarize(handLog)) + '</div>';
 }
 
@@ -3860,10 +3968,16 @@ function historyView() {
   const rows = hands.slice(-100).reverse();
   const seg = '<div class="seg hist-filter">' + [['all', 'Todos'], ['train', 'Treino'], ['pre', 'Pré-flop'], ['pf', 'Push/fold']].map(([k, l]) =>
     '<button class="' + (histFilter === k ? 'on' : '') + '" onclick="histFilter=\'' + k + '\';historyView()">' + l + '</button>').join('') + '</div>';
-  $('#trainer').innerHTML = crumb('Histórico') + seg + '<div class="panel">' + statsBlock(summarize(hands)) + '</div>' +
-    (hands.length ? '<div class="evo-wrap">' + evolutionPanel(hands) + sessionsPanel(hands) + '</div>' : '') +
-    '<div class="panel" style="margin-top:16px"><div class="card-head"><h3>Últimas mãos</h3>' + (handLog.length ? '<a href="javascript:clearHistory()" style="font-size:13px">limpar</a>' : '') + '</div>' +
-    (rows.length ? '<ol class="hist">' + rows.map(histItem).join('') + '</ol>' : '<p class="hint">Nenhuma mão ainda. Comece em <a href="#/treinar/jogar">Jogar mãos</a>.</p>') + '</div>';
+  const part = ['stats', 'maos', 'sessoes'].includes(location.hash.split('/')[3]) ? location.hash.split('/')[3] : 'stats';
+  const tabsH = '<div class="tabs">' + [['stats', 'Estatísticas'], ['maos', 'Mãos'], ['sessoes', 'Sessões']].map(([k, l]) => '<button class="' + (part === k ? 'on' : '') + '" onclick="location.hash=\'#/treinar/historico/' + k + '\'">' + l + '</button>').join('') + '</div>';
+  // Notas por street: decisões guardadas de cada mão (pré-flop e push/fold contam como pré-flop).
+  const graded = hands.flatMap(x => x.replay?.d ? x.replay.d.filter(d => d.g).map(d => ({ street: d.street, g: d.g, loss: d.loss })) : histKind(x) !== 'train' ? x.grades.map(g => ({ street: 'Pré-flop', g, loss: x.ev / x.grades.length })) : []);
+  const body = part === 'maos'
+    ? '<div class="panel"><div class="card-head"><h3>Mãos</h3>' + (handLog.length ? '<a href="javascript:clearHistory()" style="font-size:13px">limpar</a>' : '') + '</div>' +
+      (rows.length ? '<ol class="hist">' + rows.map(histItem).join('') + '</ol>' : '<p class="hint">Nenhuma mão ainda. Comece em <a href="#/treinar/jogar">Jogar mãos</a>.</p>') + '</div>'
+    : part === 'sessoes' ? (hands.length ? sessionsPanel(hands) : '<div class="panel"><p class="hint" style="margin:0">Nenhuma sessão ainda.</p></div>')
+    : '<div class="panel">' + statsBlock(summarize(hands)) + gradeStreetTable(graded) + '</div>' + (hands.length ? '<div class="evo-wrap one">' + evolutionPanel(hands) + '</div>' : '');
+  $('#trainer').innerHTML = crumb('Histórico') + tabsH + seg + body;
 }
 
 // Evolução: acerto e EV perdido por mão em cada um dos últimos 30 dias, um gráfico para cada medida (escalas diferentes).
@@ -4662,7 +4776,10 @@ function hhView() {
     pre: ['Pré-flop', h => preOf(h)],
     err: ['Com erros', h => [preOf(h), ...(res(h)?.decisions || [])].some(d => d?.g === 'mistake' || d?.g === 'blunder')], out: ['Fora da Biblioteca', h => res(h)?.status === 'noflop'],
     ...(leakIds ? { leak: ['Leak: ' + esc(hhLeak.key), h => leakIds.has(h.id)] } : {}) };
-  const list = hhHands.filter((filters[hhFilter] || filters.all)[1]).slice().reverse();
+  const day = (h) => h.date.slice(0, 10).replace(/\//g, '-');
+  const extraOk = (h) => (!hhExtra.pos || h.heroPos === hhExtra.pos) && (!hhExtra.pot || h.situation.type === hhExtra.pot) &&
+    (!hhExtra.res || (hhExtra.res === 'win' ? h.net > 0 : h.net < 0)) && (!hhExtra.from || day(h) >= hhExtra.from) && (!hhExtra.to || day(h) <= hhExtra.to);
+  const list = hhHands.filter((filters[hhFilter] || filters.all)[1]).filter(extraOk).slice().reverse();
   const max = Math.max(1, ...GRADES.map(([k]) => s.grades[k] || 0));
   const bars = '<div class="gbars">' + GRADES.map(([k, l, cls]) => '<div class="gbar ' + cls + '"><span>' + l + '</span><div class="track"><div style="width:' + (100 * (s.grades[k] || 0) / max) + '%"></div></div><span>' + (s.grades[k] || 0) + '</span></div>').join('') + '</div>';
   const cardsSmall = (cs) => '<span class="cards mini">' + cs.map(c => cardEl(c)).join('') + '</span>';
@@ -4700,12 +4817,38 @@ function hhView() {
       return n && !hhBusy ? '<button class="mini-btn" onclick="hhSolveMissing()" title="Resolve no navegador e guarda neste aparelho">Resolver no aparelho os ' + n + ' flops que faltam</button>' : ''; })() +
     (hhBusy && local.state === 'solving' ? '<button class="mini-btn" onclick="hhStopSolve()">Parar</button>' : '') +
     '<button class="mini-btn" onclick="hhClear()">Limpar tudo</button><span class="hint" id="hhProgress" style="margin:0">' + hhProgress + '</span></div>';
-  const maos = '<div class="seg small" style="margin:0 0 12px;flex-wrap:wrap">' + Object.entries(filters).map(([k, [l, f]]) => '<button class="' + (hhFilter === k ? 'on' : '') + '" onclick="hhFilter=\'' + k + '\';hhView()">' + l + ' (' + hhHands.filter(f).length + ')</button>').join('') + '</div>' +
+  const fsel = (label, val, opts, js) => '<label class="hh-f"><small>' + label + '</small><select onchange="' + js + '">' + opts.map(([v, l]) => '<option value="' + v + '"' + (v === val ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>';
+  const anyF = hhFilter !== 'all' || Object.values(hhExtra).some(Boolean);
+  const maos = '<div class="panel hh-filters">' +
+    fsel('Mostrar', hhFilter, Object.entries(filters).map(([k, [l, f]]) => [k, l + ' (' + hhHands.filter(f).length + ')']), 'hhFilter=this.value;hhView()') +
+    fsel('Posição', hhExtra.pos, [['', 'Todas'], ...['UTG', 'HJ', 'CO', 'BTN', 'SB', 'BB'].map(x => [x, x])], 'hhExtra.pos=this.value;hhView()') +
+    fsel('Pote', hhExtra.pot, [['', 'Todos'], ['srp', 'Pote simples'], ['3bet', 'Pote 3-bet'], ['4bet', 'Pote 4-bet+'], ['limp', 'Limpado'], ['multi', 'Multiway'], ['allin', 'All-in pré-flop'], ['nopf', 'Não viu o flop']], 'hhExtra.pot=this.value;hhView()') +
+    fsel('Resultado', hhExtra.res, [['', 'Todos'], ['win', 'Ganhou'], ['loss', 'Perdeu']], 'hhExtra.res=this.value;hhView()') +
+    '<label class="hh-f"><small>De</small><input type="date" value="' + hhExtra.from + '" onchange="hhExtra.from=this.value;hhView()"></label>' +
+    '<label class="hh-f"><small>Até</small><input type="date" value="' + hhExtra.to + '" onchange="hhExtra.to=this.value;hhView()"></label>' +
+    (anyF ? '<button class="mini-btn" onclick="hhFilter=\'all\';hhExtra={pos:\'\',pot:\'\',res:\'\',from:\'\',to:\'\'};hhView()">Limpar filtros</button>' : '') +
+    '<span class="hint" style="margin:0 0 0 auto">' + list.length + ' mão' + (list.length === 1 ? '' : 's') + '</span></div>' +
     '<div class="panel hh-list"><table class="report hh-table"><tr><th>Data</th><th>Mão</th><th>Posição</th><th>Board</th><th>Pote</th><th>Pré</th><th>Flop</th><th>Turn</th><th>River</th><th>bb</th><th>EV−</th><th></th></tr>' + rows + '</table>' +
     (list.length > 400 ? '<p class="hint">Mostrando as 400 mais recentes.</p>' : '') + (list.length ? '' : '<p class="hint">Nenhuma mão neste filtro.</p>') + '</div>';
   const flat = (x) => x.replace('<details class="panel hh-leaks"', '<details open class="panel hh-leaks flat"');
   const none = (msg) => '<div class="panel"><p class="hint" style="margin:0">' + msg + '</p></div>';
-  const body = { resultados: () => flat(hhResultsBox()) || none('Importe pelo menos 2 mãos para ver o gráfico.'), stats: () => head + flat(hhStatsBox(items)),
+  // Envios: as mãos agrupadas pelo dia em que foram jogadas; clicar num dia filtra a lista por ele.
+  const envios = () => {
+    const days = new Map();
+    for (const h of hhHands) (days.get(day(h)) || days.set(day(h), []).get(day(h))).push(h);
+    const rowsE = [...days.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([d, hs]) => {
+      const ids = new Set(hs.map(h => h.id)), its = items.filter(x => ids.has(x.h.id) && x.g), good = its.filter(x => !x.dev).length;
+      const done = hs.filter(h => res(h)?.status === 'ok' || preOf(h)).length, lost = hs.reduce((t, h) => t + lossOf(h), 0), net = hs.reduce((t, h) => t + (h.net || 0), 0);
+      const bar = its.length ? '<div class="summary env-bar"><div style="width:' + (100 * good / its.length) + '%;background:var(--good)"></div><div style="width:' + (100 * (its.length - good) / its.length) + '%;background:var(--primary)"></div></div>' : '';
+      return '<tr onclick="hhExtra={pos:\'\',pot:\'\',res:\'\',from:\'' + d + '\',to:\'' + d + '\'};hhFilter=\'all\';hhSec=\'maos\';hhView()" style="cursor:pointer"><td><b>' + d.split('-').reverse().join('/') + '</b></td><td>' + hs.length + '</td><td>' + done + '</td>' +
+        '<td>' + bar + '<small>' + (its.length ? good + ' certas / ' + (its.length - good) + ' desvios' : '—') + '</small></td><td>' + (its.length ? pct(good / its.length) : '—') + '</td><td>' + (lost > 0.005 ? '−' + num(lost) + ' bb' : '—') + '</td>' +
+        '<td class="' + (net >= 0 ? 'g-best' : 'g-blunder') + '">' + sign(net) + '</td></tr>';
+    }).join('');
+    return rowsE ? '<div class="panel"><div class="card-head"><h3>Envios por dia</h3><small class="hint" style="margin:0">' + hhHands.length + ' mãos · ' + days.size + ' dias</small></div>' +
+      '<div class="table-scroll"><table class="report"><tr><th>Dia jogado</th><th>Mãos</th><th>Analisadas</th><th>Notas</th><th>Acerto</th><th>EV perdido</th><th>bb</th></tr>' + rowsE + '</table></div>' +
+      '<p class="hint">Clique num dia para ver as mãos dele.</p></div>' : none('Nenhuma mão importada.');
+  };
+  const body = { envios, resultados: () => flat(hhResultsBox()) || none('Importe pelo menos 2 mãos para ver o gráfico.'), stats: () => head + flat(hhStatsBox(items)),
     leaks: () => flat(hhLeaks(items)) || none('Ainda não há decisões com nota.') }[hhSec]?.() ?? maos;
   const sel = hhSec === 'maos' && hhHands.find(h => h.id === hhSel), old = $('.hh-drawer'), keep = old?.scrollTop;
   el.innerHTML = input + tools + '<div class="hh-layout"><nav class="hh-sub" aria-label="Analisar">' + HH_SECS.map(([k, l, i]) => '<button class="' + (hhSec === k ? 'on' : '') + '" onclick="hhSec=\'' + k + '\';hhView()"><i>' + i + '</i>' + l + '</button>').join('') +
@@ -4834,7 +4977,7 @@ function hhReplayHtml(h) {
 // Na vez de uma decisão sua: o que você fez e o que o GTO faria.
 function hhDecisionHtml(h, ds) {
   const d = ds.find(x => x.rep === hhRep.step);
-  if (d) return '<div class="rep-dec">' + stepCard({ ...d, go: null }) + '</div>';
+  if (d) return '<div class="rep-dec">' + stepCard({ ...d, go: null, rows: true }) + '</div>';
   return ds.some(x => x.rep != null) ? '<p class="hint rep-hint">As ações com bolinha colorida são as suas decisões com nota: clique para ver o que o GTO faria.</p>' : '';
 }
 // Linha do tempo por street; clicar numa ação leva a mesa até ela.
@@ -4871,8 +5014,17 @@ document.addEventListener('keydown', (e) => {
 });
 // Subpáginas do Analisar; a mão escolhida abre numa gaveta sobre a lista (Esc fecha).
 let hhSec = 'maos';
-const HH_SECS = [['maos', 'Mãos', '☰'], ['resultados', 'Resultados', '↗'], ['stats', 'Estatísticas', '▤'], ['leaks', 'Leaks', '⚠']];
+const HH_SECS = [['maos', 'Mãos', '☰'], ['resultados', 'Resultados', '↗'], ['stats', 'Estatísticas', '▤'], ['leaks', 'Leaks', '⚠'], ['envios', 'Envios', '⇪']];
+let hhExtra = { pos: '', pot: '', res: '', from: '', to: '' };
 function hhClose() { hhSel = null; hhView(); }
+function hhUploadTop(el) {
+  const files = [...el.files];
+  el.value = '';
+  if (!files.length) return;
+  hhSec = 'maos';
+  location.hash = '#/analisar';
+  hhImport(files);
+}
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && curPage === 'analisar' && !sub && hhSel && $('.hh-drawer')) hhClose(); });
 // Mão anterior/próxima na ordem da lista (com o filtro atual).
 let hhListIds = [];
@@ -5113,12 +5265,16 @@ function hhPreStats(hands) {
   return st;
 }
 let hhStatsOpen = false, hhStatPos = 'all';
+// Tabela de notas por street ([{ street, g, loss }]), usada no Analisar e no Histórico do treino.
+function gradeStreetTable(graded) {
+  const row = (label, xs) => xs.length ? '<tr><td>' + label + '</td><td>' + xs.length + '</td>' + GRADES.map(([k, , cls]) => '<td class="' + cls + '">' + pct(xs.filter(x => x.g === k).length / xs.length) + '</td>').join('') +
+    '<td>−' + num(xs.reduce((t, x) => t + (x.loss || 0), 0)) + ' bb</td></tr>' : '';
+  return graded.length ? '<h4>Notas por street</h4><div class="table-scroll"><table class="report"><tr><th>Street</th><th>Decisões</th>' + GRADES.map(([, l]) => '<th>' + l + '</th>').join('') + '<th>EV perdido</th></tr>' +
+    row('Todas', graded) + ['Pré-flop', 'Flop', 'Turn', 'River'].map(st => row(st, graded.filter(x => x.street === st))).join('') + '</table></div>' : '';
+}
 function hhStatsBox(items) {
   const graded = items.filter(x => x.g);
-  const row = (label, xs) => xs.length ? '<tr><td>' + label + '</td><td>' + xs.length + '</td>' + GRADES.map(([k, , cls]) => '<td class="' + cls + '">' + pct(xs.filter(x => x.g === k).length / xs.length) + '</td>').join('') +
-    '<td>−' + num(xs.reduce((t, x) => t + x.loss, 0)) + ' bb</td></tr>' : '';
-  const streets = graded.length ? '<h4>Notas por street</h4><div class="table-scroll"><table class="report"><tr><th>Street</th><th>Decisões</th>' + GRADES.map(([, l]) => '<th>' + l + '</th>').join('') + '<th>EV perdido</th></tr>' +
-    row('Todas', graded) + ['Pré-flop', 'Flop', 'Turn', 'River'].map(st => row(st, graded.filter(x => x.street === st))).join('') + '</table></div>' : '';
+  const streets = gradeStreetTable(graded);
   const hands = hhHands.filter(hhCashOk);
   let pre = '';
   if (hands.length && !preSol) { preLoad().then(() => curPage === 'analisar' && !sub && hhView()).catch(() => {}); pre = '<p class="hint">Carregando a solução do pré-flop…</p>'; }
@@ -5327,8 +5483,10 @@ function stepCard(d) {
     '<div class="sum-verdict"><span class="grade ' + gcls + '">' + (good ? '✓ ' : '✗ ') + glabel + '</span>' + (d.loss > 0.005 ? '<b class="loss">−' + num(d.loss) + ' bb</b>' : '') + '</div>' +
     '<div class="you-best"><div><small>Você fez</small><b>' + d.label + '</b><span>' + (d.mix ? 'seu mix: ' + d.actions.map((a, i) => actionLabel(a) + ' ' + pct(d.mix[i])).join(', ') : 'o GTO faz em ' + pct(d.freqs[d.chosen])) + '</span></div>' +
     (top !== d.chosen || d.mix ? '<div class="best"><small>' + (good ? 'Mais usada pelo GTO' : 'Melhor era') + '</small><b>' + actionLabel(d.actions[top]) + '</b><span>GTO ' + pct(d.freqs[top]) + ' · EV ' + num(d.evs[top]) + '</span></div>' : '') + '</div>' +
-    '<div class="atiles">' + d.actions.map((a, i) => '<div class="atile' + (i === d.chosen ? ' you' : '') + (i === top ? ' atop' : '') + '" style="--c:' + colors[i] + ';--h:' + (100 * d.freqs[i]).toFixed(0) + '%"' +
-      (i === d.chosen ? ' title="Sua escolha"' : '') + '><i></i><b>' + actionLabel(a) + '</b><span>' + pct(d.freqs[i]) + '</span><small>EV ' + num(d.evs[i]) + '</small></div>').join('') + '</div>' +
+    (d.rows ? '<div class="arows">' + d.actions.map((a, i) => '<div class="arow' + (i === d.chosen ? ' you' : '') + '"><span>' + (i === top ? '★ ' : '') + actionLabel(a) + (i === d.chosen ? ' <em>você</em>' : '') + '</span>' +
+      '<div class="abar"><i style="width:' + (100 * d.freqs[i]).toFixed(1) + '%;background:' + colors[i] + '"></i></div><b>' + pct(d.freqs[i]) + '</b><small>' + num(d.evs[i]) + ' EV</small></div>').join('') + '</div>' : '') +
+    (d.rows ? '' : '<div class="atiles">' + d.actions.map((a, i) => '<div class="atile' + (i === d.chosen ? ' you' : '') + (i === top ? ' atop' : '') + '" style="--c:' + colors[i] + ';--h:' + (100 * d.freqs[i]).toFixed(0) + '%"' +
+      (i === d.chosen ? ' title="Sua escolha"' : '') + '><i></i><b>' + actionLabel(a) + '</b><span>' + pct(d.freqs[i]) + '</span><small>EV ' + num(d.evs[i]) + '</small></div>').join('') + '</div>') +
     (d.rng != null ? '<small>RNG ' + d.rng + ' pedia ' + actionLabel(d.actions[d.rngA]) + '.</small>' : '') + (d.note ? '<small>' + d.note + '</small>' : '') + link + '</div>';
 }
 
